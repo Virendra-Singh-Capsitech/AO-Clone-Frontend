@@ -1,4 +1,5 @@
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+
+import { useLocation, useNavigate, useParams, Outlet } from "react-router-dom";
 import { Breadcrumb, BreadcrumbButton, BreadcrumbDivider, BreadcrumbItem } from "@fluentui/react-components";
 import TaxReturnsDashboard from "../Components/Dashboard/TaxReturnsDashboard";
 import Navbar from "../Components/Dashboard/Navbar";
@@ -16,7 +17,10 @@ const ROUTES: Record<string, string> = {
 const Dashboard = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { businessId } = useParams<{ businessId: string }>();
+  const { businessId, returnId } = useParams<{
+    businessId: string;
+    returnId: string;
+  }>();
 
   const currentPath = pathname.toLowerCase();
   const isDashboardPage = currentPath === "/dashboard";
@@ -100,10 +104,14 @@ const Dashboard = () => {
             })}
           </Breadcrumb>
 
-          {isClientDetailsPage ? (
+          {returnId ? (
+            <Outlet />
+          ) : isClientDetailsPage ? (
             <TaxReturnsDashboard />
-          ) : isAdmin && (isTaxAccountPage || isBusinessClientsPage) ? (
+          ) : isAdmin && isBusinessClientsPage ? (
             <Clients />
+          ) : isAdmin && isTaxAccountPage ? (
+            <Clients openProfileOnClick={false} />
           ) : isDashboardPage ? (
             <h2>Welcome, {userName}</h2>
           ) : (

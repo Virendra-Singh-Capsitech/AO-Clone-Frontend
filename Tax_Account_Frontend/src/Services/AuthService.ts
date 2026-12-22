@@ -265,3 +265,150 @@ export const getTaxReturnsByClientId = async (
 
   return data;
 };
+
+
+// SA102 FORM INTERFACE
+export interface SA102FormData {
+  id: number;
+  name: string;
+  utr: string;
+  isDeleted?: boolean;
+  empCeased?: string | null;
+  box4?: string;
+  box5?: string;
+  box1?: number;
+  box1_1?: number;
+  box2?: number;
+  box3?: number;
+  box3_1?: number;
+  cl1?: number;
+  box6?: boolean;
+  box6_1?: string | null;
+  box7?: boolean;
+  box7_1?: string;
+  box7_2?: string;
+  box7_3?: number;
+  box7_4?: number;
+  box8?: boolean;
+  box8_1?: boolean;
+  box9?: number;
+  box10?: number;
+  box11?: number;
+  box12?: number;
+  box13?: number;
+  box14?: number;
+  box15?: number;
+  box16?: number;
+  box17?: number;
+  box18?: number;
+  box19?: number;
+  box20?: number;
+}
+
+// ADD SA102 EMPLOYER
+export const addSA102Form = async (
+  clientId: string,
+  returnId: string,
+  values: { name: string; description: string }
+) => {
+  const response = await fetch(
+    `http://localhost:5042/api/${encodeURIComponent(clientId)}/AddSA102Form/${encodeURIComponent(returnId)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to add SA102 employer.");
+  }
+
+  return data;
+};
+
+// GET SA102 EMPLOYER DETAILS
+export const getSA102Data = async (
+  clientId: string,
+  returnId: string,
+  formId: number
+): Promise<SA102FormData> => {
+  const response = await fetch(
+    `http://localhost:5042/api/${encodeURIComponent(clientId)}/GetSA102Form/${encodeURIComponent(returnId)}/${formId}`
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to fetch SA102 details.");
+  }
+
+  return data.data;
+};
+
+// UPDATE SA102 FORM
+export const updateSA102Form = async (
+  clientId: string,
+  returnId: string,
+  formId: number,
+  values: SA102FormData
+) => {
+  const response = await fetch(
+    `http://localhost:5042/api/${encodeURIComponent(clientId)}/UpdateSA102Form/${encodeURIComponent(returnId)}/${formId}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to update SA102 form.");
+  }
+
+  return data;
+};
+
+// DELETE SA102 EMPLOYER
+export const deleteSA102Form = async (
+  clientId: string,
+  returnId: string,
+  formId: number
+) => {
+  const response = await fetch(
+    `http://localhost:5042/api/${encodeURIComponent(clientId)}/DeleteSA102Form/${encodeURIComponent(returnId)}/${formId}`,
+    {
+      method: "POST",
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to delete SA102 employer.");
+  }
+
+  return data;
+};
+
+// GET ALL SA102 EMPLOYERS
+export const getSA102Forms = async (
+  clientId: string,
+  returnId: string
+): Promise<SA102FormData[]> => {
+  const response = await fetch(
+    `http://localhost:5042/api/${encodeURIComponent(clientId)}/GetSA102Forms/${encodeURIComponent(returnId)}`
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to fetch SA102 employers.");
+  }
+
+  return data.data;
+};

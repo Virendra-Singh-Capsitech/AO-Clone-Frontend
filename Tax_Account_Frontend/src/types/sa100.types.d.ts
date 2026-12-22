@@ -1,4 +1,3 @@
-
 interface SA100InputItem {
   description: string;
   box: string;
