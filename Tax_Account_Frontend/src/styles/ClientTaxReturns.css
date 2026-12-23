@@ -1,0 +1,261 @@
+/* ==========================================
+   CLIENT TAX RETURNS - MAIN PAGE
+========================================== */
+
+.client-tax-page {
+  width: 100%;
+  padding: 16px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+}
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.client-tax-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.client-tax-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #242424;
+  margin: 0;
+}
+
+/* ==========================================
+   MAIN LAYOUT
+========================================== */
+
+.client-tax-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* ==========================================
+   LEFT SIDE - BUSINESS DETAILS
+========================================== */
+
+.client-tax-business {
+  background-color: #ffffff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 20px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.client-tax-business h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #242424;
+  margin: 0 0 20px;
+}
+
+.client-tax-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: #e8f0fe;
+  color: #0067c0;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 auto 12px;
+}
+
+.client-tax-business-name {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: #242424;
+  margin: 0 0 25px;
+}
+
+/* BUSINESS DETAIL FIELDS */
+
+.client-tax-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+
+.client-tax-detail span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #777777;
+}
+
+.client-tax-detail strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: #242424;
+}
+
+/* ==========================================
+   RIGHT SIDE - TAX RETURNS
+========================================== */
+
+.client-tax-returns {
+  background-color: #ffffff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 20px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.client-tax-returns-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.client-tax-returns-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #242424;
+  margin: 0;
+}
+
+.client-tax-returns-header span {
+  font-size: 13px;
+  color: #666666;
+}
+
+/* ==========================================
+   TAX RETURN LIST
+========================================== */
+
+.client-tax-return-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.client-tax-return-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+
+  padding: 16px;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+  background-color: #ffffff;
+
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.client-tax-return-card:hover {
+  border-color: #0f6cbd;
+  background-color: #f8fbff;
+}
+
+.client-tax-return-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.client-tax-return-info h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0067c0;
+  margin: 0 0 8px;
+}
+
+.client-tax-return-info p {
+  font-size: 13px;
+  color: #555555;
+  line-height: 1.5;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   EMPTY, LOADING AND ERROR STATES
+========================================== */
+
+.client-tax-empty {
+  padding: 35px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #777777;
+  background-color: #fafafa;
+  border-radius: 6px;
+}
+
+.client-tax-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+}
+
+.client-tax-error {
+  color: #d13438;
+  font-size: 13px;
+  padding: 12px;
+  margin-bottom: 16px;
+  background-color: #fde7e9;
+  border-radius: 6px;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 850px) {
+  .client-tax-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .client-tax-business,
+  .client-tax-returns {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .client-tax-page {
+    padding: 12px;
+  }
+
+  .client-tax-header {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .client-tax-business,
+  .client-tax-returns {
+    padding: 16px;
+  }
+
+  .client-tax-return-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .client-tax-return-card button {
+    width: 100%;
+  }
+}

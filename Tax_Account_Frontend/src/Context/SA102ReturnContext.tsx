@@ -195,6 +195,7 @@ import {
   getSA102Data,
   getSA102Forms,
   updateSA102Form as updateSA102FormAPI,
+  deleteSA102Form as deleteSA102FormAPI,
   type SA102FormData,
 } from "../Services/AuthService";
 
@@ -207,6 +208,7 @@ interface SA102ReturnContextType {
   isLoading: boolean;
   addEmployer: (name: string, description: string) => Promise<void>;
   selectEmployer: (formId: number) => Promise<void>;
+  deleteEmployer: (formId: number) => Promise<void>;
   getValue: (fieldName: keyof SA102FormData) => unknown;
   setValue: (
     fieldName: keyof SA102FormData,
@@ -236,9 +238,10 @@ export const SA102ReturnContextProvider = ({
   const [selectedFormId, setSelectedFormId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Fetch all saved employers when the tax return opens
+  // FETCH ALL SAVED EMPLOYERS
   const loadEmployers = useCallback(async () => {
     setIsLoading(true);
+
     try {
       const data = await getSA102Forms(clientId, returnId);
       setEmployers(data);
@@ -253,6 +256,7 @@ export const SA102ReturnContextProvider = ({
     loadEmployers();
   }, [loadEmployers]);
 
+  // ADD EMPLOYER
   const addEmployer = useCallback(
     async (name: string, description: string) => {
       const result = await addSA102FormAPI(clientId, returnId, {
@@ -269,6 +273,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId]
   );
 
+  // SELECT EMPLOYER
   const selectEmployer = useCallback(
     async (formId: number) => {
       setSelectedFormId(formId);
@@ -290,11 +295,30 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId]
   );
 
+  // DELETE EMPLOYER
+  const deleteEmployer = useCallback(
+    async (formId: number) => {
+      await deleteSA102FormAPI(clientId, returnId, formId);
+
+      setEmployers((prev) =>
+        prev.filter((employer) => employer.id !== formId)
+      );
+
+      if (selectedFormId === formId) {
+        setSA102Return(null);
+        setSelectedFormId(null);
+      }
+    },
+    [clientId, returnId, selectedFormId]
+  );
+
+  // GET FIELD VALUE
   const getValue = useCallback(
     (fieldName: keyof SA102FormData) => sa102Return?.[fieldName] ?? "",
     [sa102Return]
   );
 
+  // UPDATE FIELD VALUE
   const setValue = useCallback(
     async (fieldName: keyof SA102FormData, value: unknown) => {
       if (!sa102Return || selectedFormId === null) {
@@ -320,6 +344,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId, sa102Return, selectedFormId]
   );
 
+  // REFRESH SA102 DATA
   const refreshSA102Async = useCallback(async () => {
     if (selectedFormId === null) {
       await loadEmployers();
@@ -346,6 +371,7 @@ export const SA102ReturnContextProvider = ({
         isLoading,
         addEmployer,
         selectEmployer,
+        deleteEmployer,
         getValue,
         setValue,
         refreshSA102,
