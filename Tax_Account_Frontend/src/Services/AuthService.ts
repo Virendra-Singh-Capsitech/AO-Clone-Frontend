@@ -1,31 +1,90 @@
-
 const API_URL = "http://localhost:5042/api/ActingOfficeUser";
 
-// REGISTRATION INTERFACE
+const BASE_API_URL = "http://localhost:5042/api";
+
+// ================= AUTH HELPERS =================
+
+// GET JWT TOKEN
+const getAuthToken = (): string => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    throw new Error(
+      "Authentication token missing. Please login again."
+    );
+  }
+
+  return token;
+};
+
+// GET AUTHORIZATION HEADERS
+const getAuthHeaders = (): HeadersInit => {
+  const token = getAuthToken();
+
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+};
+
+// HANDLE API ERRORS
+const handleApiError = async (
+  response: Response,
+  fallbackMessage: string
+): Promise<never> => {
+  if (response.status === 401) {
+    throw new Error(
+      "Session expired or invalid. Please login again."
+    );
+  }
+
+  if (response.status === 403) {
+    throw new Error(
+      "You do not have permission to perform this action."
+    );
+  }
+
+  let message = fallbackMessage;
+
+  try {
+    const data = await response.json();
+
+    if (data?.message) {
+      message = data.message;
+    }
+  } catch {
+    // Keep fallback message
+  }
+
+  throw new Error(message);
+};
+
+// ================= REGISTRATION =================
+
 export interface RegisterData {
   fullName: string;
   email: string;
   password: string;
 }
 
-// REGISTER API
 export const registerUser = async (data: RegisterData) => {
   const response = await fetch(`${API_URL}/register`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(data),
   });
 
-  const result = await response.json();
-
   if (!response.ok) {
-    throw new Error(result.message || "Registration failed");
+    await handleApiError(response, "Registration failed.");
   }
 
-  return result;
+  return await response.json();
 };
 
-// LOGIN RESPONSE INTERFACE
+// ================= LOGIN =================
+
 export interface LoginResponse {
   message: string;
   token: string;
@@ -38,33 +97,35 @@ export interface LoginResponse {
   };
 }
 
-// LOGIN API
 export const loginUser = async (values: {
   email: string;
   password: string;
 }): Promise<LoginResponse> => {
   const response = await fetch(`${API_URL}/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(values),
   });
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Login failed. Please check your credentials.");
+    await handleApiError(
+      response,
+      "Login failed. Please check your credentials."
+    );
   }
 
-  // STORE JWT TOKEN
-  localStorage.setItem("token", data.token);
+  const data: LoginResponse = await response.json();
 
-  // STORE LOGGED-IN USER DETAILS
+  localStorage.setItem("token", data.token);
   localStorage.setItem("user", JSON.stringify(data.user));
 
   return data;
 };
 
-// GET LOGGED-IN USER
+// ================= GET LOGGED-IN USER =================
+
 export const getLoggedInUser = () => {
   const user = localStorage.getItem("user");
 
@@ -75,190 +136,185 @@ export const getLoggedInUser = () => {
   return JSON.parse(user);
 };
 
-// GET USER ROLE
+// ================= GET USER ROLE =================
+
 export const getUserRole = (): string | null => {
   const user = getLoggedInUser();
 
   return user?.role || null;
 };
 
-// LOGOUT
+// ================= LOGOUT =================
+
 export const logoutUser = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
 };
 
-// BUSINESS INTERFACE
+// ================= BUSINESS INTERFACES =================
+
 export interface BusinessValues {
   businessName: string;
   businessType: string;
   contactPerson: string;
-  // firstName: string;
-  // lastName: string;
   contactNumber: string;
   email: string;
   notes: string;
 }
 
-// BUSINESS REGISTRATION API
+export interface BusinessClientData {
+  id: string;
+  businessName: string;
+  businessType: string;
+  firstName: string;
+  lastName: string;
+  contactPerson: string;
+  contactNumber: string;
+  email: string;
+}
+
+// ================= BUSINESS REGISTRATION =================
+
 export const Business = async (values: BusinessValues) => {
-  const response = await fetch("http://localhost:5042/api/ClientControllers/add", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      businessName: values.businessName,
-      businessType: values.businessType,
-      contactPerson: values.contactPerson,
-      // firstName: values.firstName,
-      // lastName: values.lastName,
-      contactNumber: values.contactNumber,
-      email: values.email,
-      notes: values.notes,
-    }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Business registration failed.");
-  }
-
-  return data;
-};
-
-// GET BUSINESSES API WITH PAGINATION
-export const getBusinesses = async (
-  pageNumber: number = 1,
-  pageSize: number = 10
-) => {
   const response = await fetch(
-    `http://localhost:5042/api/ClientControllers/all?pageNumber=${pageNumber}&pageSize=${pageSize}`
+    `${BASE_API_URL}/ClientControllers/add`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        businessName: values.businessName,
+        businessType: values.businessType,
+        contactPerson: values.contactPerson,
+        contactNumber: values.contactNumber,
+        email: values.email,
+        notes: values.notes,
+      }),
+    }
   );
 
   if (!response.ok) {
-    throw new Error("Failed to fetch businesses");
+    await handleApiError(
+      response,
+      "Business registration failed."
+    );
   }
 
   return await response.json();
 };
 
-// TAX RETURN INTERFACE
-export interface CreateTaxReturnRequest {
-  yearId: number;
-  refNo: number;
-  description: string;
-  isSA102: boolean;
-  isSA103S: boolean;
-}
+// ================= GET BUSINESSES =================
 
-// CREATE TAX RETURN API
-export const createTaxReturn = async (
-  clientId: string,
-  values: CreateTaxReturnRequest
+export const getBusinesses = async (
+  pageNumber: number = 1,
+  pageSize: number = 10
 ) => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/NewReturn`,
+    `${BASE_API_URL}/ClientControllers/all?pageNumber=${pageNumber}&pageSize=${pageSize}`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
+  );
+
+  if (!response.ok) {
+    await handleApiError(
+      response,
+      "Failed to fetch businesses."
+    );
+  }
+
+  return await response.json();
+};
+
+// ================= UPDATE BUSINESS =================
+
+export const updateBusiness = async (
+  values: BusinessClientData
+) => {
+  const response = await fetch(
+    `${BASE_API_URL}/ClientControllers/update`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders(),
       body: JSON.stringify(values),
     }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Failed to create tax return.");
-  }
-
-  return data;
-};
-
-// ADD SA100 MAIN FORM API
-export const addSA100MainForm = async (
-  businessId: string,
-  returnId: string,
-  formData: Record<string, unknown>
-) => {
-  try {
-    const response = await fetch(
-      `http://localhost:5042/api/${businessId}/AddMainFormData/${returnId}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      }
+    await handleApiError(
+      response,
+      "Failed to update taxpayer information."
     );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to save SA1100 Main Form.");
-    }
-
-    return data;
-  } catch (error) {
-    console.error("SA100 Main Form API Error:", error);
-    throw error;
   }
+
+  return await response.json();
 };
 
-// SAVE SA100 FIELD
-export const saveSA100Field = async (
-  clientId: string,
-  returnId: string,
-  fieldName: string,
-  value: number
-) => {
-  const response = await fetch(
-    `http://localhost:5042/api/${clientId}/SaveSA100Field/${returnId}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({  fieldName, value }),
-    }
-  );
+// ================= TAX RETURN INTERFACES =================
 
-  const responseText = await response.text();
+export interface CreateTaxReturnRequest {
+  yearId: number;
+  refNo: number;
+  description: string;
+  status?: string;
+  isSA102: boolean;
+  isSA103S: boolean;
+}
 
-  let data: any = {};
-
-  if (responseText) {
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      data = {};
-    }
-  }
-
-  if (!response.ok) {
-    throw new Error(data.message || `Request failed: ${response.status}`);
-  }
-
-  return data;
-};
-
-// TAX RETURN ITEM INTERFACE
 export interface TaxReturnItem {
   id: string;
   clientId: string;
   yearId: number;
   refNo: number;
   description: string;
+  status?: string;
   isSA102: boolean;
   isSA103S: boolean;
 }
 
-// GET ALL TAX RETURNS BY CLIENT ID
+// ================= CREATE TAX RETURN =================
+
+export const createTaxReturn = async (
+  clientId: string,
+  values: CreateTaxReturnRequest
+) => {
+  const response = await fetch(
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/NewReturn`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(values),
+    }
+  );
+
+  if (!response.ok) {
+    await handleApiError(
+      response,
+      "Failed to create tax return."
+    );
+  }
+
+  return await response.json();
+};
+
+// ================= GET TAX RETURNS =================
+
 export const getTaxReturnsByClientId = async (
   clientId: string
 ): Promise<TaxReturnItem[]> => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/GetReturnsByClientId`
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/GetReturnsByClientId`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
   );
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch tax returns. Status: ${response.status}`);
+    await handleApiError(
+      response,
+      `Failed to fetch tax returns. Status: ${response.status}`
+    );
   }
 
   const data: TaxReturnItem[] = await response.json();
@@ -266,8 +322,103 @@ export const getTaxReturnsByClientId = async (
   return data;
 };
 
+// ================= DELETE TAX RETURN =================
 
-// SA102 FORM INTERFACE
+export const deleteTaxReturn = async (
+  clientId: string,
+  returnId: string
+) => {
+  const response = await fetch(
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/DeleteReturn/${encodeURIComponent(returnId)}`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+    }
+  );
+
+  if (!response.ok) {
+    await handleApiError(
+      response,
+      "Failed to delete tax return."
+    );
+  }
+
+  return await response.json();
+};
+
+// ================= ADD SA100 MAIN FORM =================
+
+export const addSA100MainForm = async (
+  businessId: string,
+  returnId: string,
+  formData: Record<string, unknown>
+) => {
+  try {
+    const response = await fetch(
+      `${BASE_API_URL}/${businessId}/AddMainFormData/${returnId}`,
+      {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(formData),
+      }
+    );
+
+    if (!response.ok) {
+      await handleApiError(
+        response,
+        "Failed to save SA100 Main Form."
+      );
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("SA100 Main Form API Error:", error);
+    throw error;
+  }
+};
+
+// ================= SAVE SA100 FIELD =================
+
+export const saveSA100Field = async (
+  clientId: string,
+  returnId: string,
+  fieldName: string,
+  value: number
+) => {
+  const response = await fetch(
+    `${BASE_API_URL}/${clientId}/SaveSA100Field/${returnId}`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        fieldName,
+        value,
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    await handleApiError(
+      response,
+      `Request failed: ${response.status}`
+    );
+  }
+
+  const responseText = await response.text();
+
+  if (!responseText) {
+    return {};
+  }
+
+  try {
+    return JSON.parse(responseText);
+  } catch {
+    return {};
+  }
+};
+
+// ================= SA102 FORM INTERFACE =================
+
 export interface SA102FormData {
   id: number;
   name: string;
@@ -305,50 +456,64 @@ export interface SA102FormData {
   box20?: number;
 }
 
-// ADD SA102 EMPLOYER
+// ================= ADD SA102 EMPLOYER =================
+
 export const addSA102Form = async (
   clientId: string,
   returnId: string,
-  values: { name: string; description: string }
+  values: {
+    name: string;
+    description: string;
+  }
 ) => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/AddSA102Form/${encodeURIComponent(returnId)}`,
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/AddSA102Form/${encodeURIComponent(returnId)}`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders(),
       body: JSON.stringify(values),
     }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Failed to add SA102 employer.");
+    await handleApiError(
+      response,
+      "Failed to add SA102 employer."
+    );
   }
 
-  return data;
+  return await response.json();
 };
 
-// GET SA102 EMPLOYER DETAILS
+// ================= GET SA102 EMPLOYER DETAILS =================
+
 export const getSA102Data = async (
   clientId: string,
   returnId: string,
   formId: number
 ): Promise<SA102FormData> => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/GetSA102Form/${encodeURIComponent(returnId)}/${formId}`
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/GetSA102Form/${encodeURIComponent(returnId)}/${formId}`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch SA102 details.");
+    await handleApiError(
+      response,
+      "Failed to fetch SA102 details."
+    );
   }
+
+  const data = await response.json();
 
   return data.data;
 };
 
-// UPDATE SA102 FORM
+// ================= UPDATE SA102 FORM =================
+
 export const updateSA102Form = async (
   clientId: string,
   returnId: string,
@@ -356,59 +521,71 @@ export const updateSA102Form = async (
   values: SA102FormData
 ) => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/UpdateSA102Form/${encodeURIComponent(returnId)}/${formId}`,
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/UpdateSA102Form/${encodeURIComponent(returnId)}/${formId}`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders(),
       body: JSON.stringify(values),
     }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Failed to update SA102 form.");
+    await handleApiError(
+      response,
+      "Failed to update SA102 form."
+    );
   }
 
-  return data;
+  return await response.json();
 };
 
-// DELETE SA102 EMPLOYER
+// ================= DELETE SA102 EMPLOYER =================
+
 export const deleteSA102Form = async (
   clientId: string,
   returnId: string,
   formId: number
 ) => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/DeleteSA102Form/${encodeURIComponent(returnId)}/${formId}`,
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/DeleteSA102Form/${encodeURIComponent(returnId)}/${formId}`,
     {
       method: "POST",
+      headers: getAuthHeaders(),
     }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Failed to delete SA102 employer.");
+    await handleApiError(
+      response,
+      "Failed to delete SA102 employer."
+    );
   }
 
-  return data;
+  return await response.json();
 };
 
-// GET ALL SA102 EMPLOYERS
+// ================= GET ALL SA102 EMPLOYERS =================
+
 export const getSA102Forms = async (
   clientId: string,
   returnId: string
 ): Promise<SA102FormData[]> => {
   const response = await fetch(
-    `http://localhost:5042/api/${encodeURIComponent(clientId)}/GetSA102Forms/${encodeURIComponent(returnId)}`
+    `${BASE_API_URL}/${encodeURIComponent(clientId)}/GetSA102Forms/${encodeURIComponent(returnId)}`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch SA102 employers.");
+    await handleApiError(
+      response,
+      "Failed to fetch SA102 employers."
+    );
   }
+
+  const data = await response.json();
 
   return data.data;
 };

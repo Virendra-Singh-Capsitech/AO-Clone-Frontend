@@ -18,7 +18,7 @@ const useStyles = makeStyles({
     gap: "16px",
   },
   card: {
-    padding: "16px",
+    padding: "40px",
   },
   header: {
     fontWeight: "600",

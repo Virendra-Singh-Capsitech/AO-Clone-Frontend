@@ -17,12 +17,18 @@ import {
   Spinner,
 } from "@fluentui/react-components";
 
-import { AddRegular, SearchRegular, EditRegular } from "@fluentui/react-icons";
+import {
+  AddRegular,
+  SearchRegular,
+  EditRegular,
+  DeleteRegular,
+} from "@fluentui/react-icons";
 
 import {
   createTaxReturn,
   getTaxReturnsByClientId,
   getBusinesses,
+  deleteTaxReturn,
   type CreateTaxReturnRequest,
   type TaxReturnItem,
 } from "../../Services/AuthService";
@@ -125,6 +131,10 @@ const getFullName = (firstName: string, lastName: string): string => {
   return [firstName, lastName].filter(Boolean).join(" ").trim();
 };
 
+const getTaxReturnStatus = (status?: string): string => {
+  return status?.toLowerCase() === "inactive" ? "Inactive" : "Active";
+};
+
 // COMPONENT
 export default function TaxReturnsDashboard() {
   const navigate = useNavigate();
@@ -150,7 +160,7 @@ export default function TaxReturnsDashboard() {
   const [isClientLoading, setIsClientLoading] = useState(true);
   const [clientError, setClientError] = useState("");
 
-  const [isEditTaxpayerOpen, setIsEditTaxpayerOpen] = useState(false);
+  const [isEditingTaxpayer, setIsEditingTaxpayer] = useState(false);
   const [isUpdatingClient, setIsUpdatingClient] = useState(false);
   const [editError, setEditError] = useState("");
 
@@ -205,7 +215,6 @@ export default function TaxReturnsDashboard() {
 
       const response = await getBusinesses();
 
-      // Supports an array response or { data: [...] }.
       const businesses: BusinessClient[] = Array.isArray(response)
         ? response
         : Array.isArray(response.data)
@@ -280,6 +289,7 @@ export default function TaxReturnsDashboard() {
       yearId,
       refNo,
       description: form.description.trim(),
+      status: "Active",
       isSA102: form.isSA102,
       isSA103S: form.isSA103S,
     };
@@ -340,6 +350,34 @@ export default function TaxReturnsDashboard() {
     );
   };
 
+  // DELETE TAX RETURN
+  const handleDelete = async (returnId: string) => {
+    if (!businessId || !returnId) {
+      setListError("Business ID or Return ID is missing.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this tax return?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setListError("");
+
+      await deleteTaxReturn(businessId, returnId);
+
+      await loadTaxReturns();
+    } catch (err) {
+      console.error("Delete Tax Return Error:", err);
+
+      setListError(
+        err instanceof Error ? err.message : "Failed to delete tax return."
+      );
+    }
+  };
+
   // OPEN TAXPAYER EDIT
   const handleOpenTaxpayerEdit = () => {
     if (!client) return;
@@ -353,7 +391,15 @@ export default function TaxReturnsDashboard() {
     });
 
     setEditError("");
-    setIsEditTaxpayerOpen(true);
+    setIsEditingTaxpayer(true);
+  };
+
+  // CANCEL TAXPAYER EDIT
+  const handleCancelTaxpayerEdit = () => {
+    if (isUpdatingClient) return;
+
+    setIsEditingTaxpayer(false);
+    setEditError("");
   };
 
   // UPDATE TAXPAYER FIELD
@@ -416,12 +462,9 @@ export default function TaxReturnsDashboard() {
         throw new Error(message);
       }
 
-      // UPDATE THE PANEL WITH THE SAVED VALUES
       setClient(updatedClient);
-      setIsEditTaxpayerOpen(false);
-
-      // RELOAD THE LATEST DATA FROM MONGODB
-      void loadClient();
+      setIsEditingTaxpayer(false);
+      setEditError("");
     } catch (err) {
       setEditError(
         err instanceof Error
@@ -433,24 +476,27 @@ export default function TaxReturnsDashboard() {
     }
   };
 
-  // SEARCH
+  // SEARCH AND STATUS FILTER
   const filteredTaxReturns = taxReturns.filter((item) => {
     const searchValue = search.trim().toLowerCase();
     const refNo = String(item.refNo ?? "");
     const taxYear = formatTaxYear(item.yearId);
     const description = (item.description ?? "").toLowerCase();
+    const itemStatus = getTaxReturnStatus(item.status);
 
-    return (
+    const matchesSearch =
       refNo.toLowerCase().includes(searchValue) ||
       taxYear.toLowerCase().includes(searchValue) ||
-      description.includes(searchValue)
-    );
+      description.includes(searchValue);
+
+    const matchesStatus = itemStatus.toLowerCase() === status.toLowerCase();
+
+    return matchesSearch && matchesStatus;
   });
 
   // UI
   return (
     <div>
-      {/* MAIN LAYOUT */}
       <div
         style={{
           display: "flex",
@@ -495,8 +541,7 @@ export default function TaxReturnsDashboard() {
                 }
               >
                 <Option value="Active">Active</Option>
-                <Option value="Draft">Draft</Option>
-                <Option value="Submitted">Submitted</Option>
+                <Option value="Inactive">Inactive</Option>
               </Dropdown>
             </div>
           </div>
@@ -554,6 +599,7 @@ export default function TaxReturnsDashboard() {
                     <th style={headerStyle}>Ref. No.</th>
                     <th style={headerStyle}>Tax Year</th>
                     <th style={headerStyle}>Description</th>
+                    <th style={headerStyle}>Status</th>
                     <th style={headerStyle}>Action</th>
                   </tr>
                 </thead>
@@ -562,7 +608,7 @@ export default function TaxReturnsDashboard() {
                   {filteredTaxReturns.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={4}
+                        colSpan={5}
                         style={{
                           padding: 30,
                           textAlign: "center",
@@ -573,50 +619,95 @@ export default function TaxReturnsDashboard() {
                       </td>
                     </tr>
                   ) : (
-                    filteredTaxReturns.map((item) => (
-                      <tr
-                        key={item.id}
-                        style={{
-                          borderBottom: "1px solid #e5e5e5",
-                        }}
-                      >
-                        <td style={cellStyle}>
-                          <button
-                            type="button"
-                            onClick={() => handleEdit(item)}
-                            style={{
-                              border: "none",
-                              background: "transparent",
-                              color: "#0067c0",
-                              cursor: "pointer",
-                              padding: 0,
-                              textDecoration: "underline",
-                            }}
-                          >
-                            TR-{item.refNo}
-                          </button>
-                        </td>
+                    filteredTaxReturns.map((item) => {
+                      const itemStatus = getTaxReturnStatus(item.status);
 
-                        <td style={cellStyle}>
-                          {formatTaxYear(item.yearId)}
-                        </td>
+                      return (
+                        <tr
+                          key={item.id}
+                          style={{
+                            borderBottom: "1px solid #e5e5e5",
+                          }}
+                        >
+                          <td style={cellStyle}>
+                            <button
+                              type="button"
+                              onClick={() => handleEdit(item)}
+                              style={{
+                                border: "none",
+                                background: "transparent",
+                                color: "#0067c0",
+                                cursor: "pointer",
+                                padding: 0,
+                                textDecoration: "underline",
+                              }}
+                            >
+                              TR-{item.refNo}
+                            </button>
+                          </td>
 
-                        <td style={cellStyle}>
-                          {item.description || "-"}
-                        </td>
+                          <td style={cellStyle}>
+                            {formatTaxYear(item.yearId)}
+                          </td>
 
-                        <td style={cellStyle}>
-                          <Button
-                            appearance="subtle"
-                            size="small"
-                            icon={<EditRegular />}
-                            onClick={() => handleEdit(item)}
-                          >
-                            Edit
-                          </Button>
-                        </td>
-                      </tr>
-                    ))
+                          <td style={cellStyle}>
+                            {item.description || "-"}
+                          </td>
+
+                          <td style={cellStyle}>
+                            <span
+                              spellCheck={false}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                padding: "4px 10px",
+                                borderRadius: 12,
+                                backgroundColor:
+                                  itemStatus === "Active" ? "#e6f4ea" : "#fce8e6",
+                                color:
+                                  itemStatus === "Active" ? "#137333" : "#c5221f",
+                                fontSize: 12,
+                                fontWeight: 600,
+                                lineHeight: "16px",
+                                whiteSpace: "nowrap",
+                                textDecoration: "none",
+                                border: "none",
+                              }}
+                            >
+                              {itemStatus}
+                            </span>
+                          </td>
+
+                          <td style={cellStyle}>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 8,
+                              }}
+                            >
+                              <Button
+                                appearance="subtle"
+                                size="small"
+                                icon={<EditRegular />}
+                                onClick={() => handleEdit(item)}
+                              >
+                                Edit
+                              </Button>
+
+                              <Button
+                                appearance="subtle"
+                                size="small"
+                                icon={<DeleteRegular />}
+                                aria-label="Delete tax return"
+                                title="Delete tax return"
+                                onClick={() => handleDelete(item.id)}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -635,7 +726,6 @@ export default function TaxReturnsDashboard() {
             boxSizing: "border-box",
           }}
         >
-          {/* TAXPAYER HEADING */}
           <div
             style={{
               display: "flex",
@@ -658,12 +748,12 @@ export default function TaxReturnsDashboard() {
               appearance="subtle"
               icon={<EditRegular />}
               aria-label="Edit taxpayer information"
-              disabled={!client || isClientLoading}
+              disabled={!client || isClientLoading || isEditingTaxpayer}
               onClick={handleOpenTaxpayerEdit}
             />
           </div>
 
-          {/* TAXPAYER DETAILS */}
+          {/* TAXPAYER INFORMATION CARD */}
           <div
             style={{
               backgroundColor: "#fff",
@@ -686,48 +776,151 @@ export default function TaxReturnsDashboard() {
                 {clientError}
               </div>
             ) : client ? (
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 20,
-                }}
-              >
-                <div>
-                  <div style={labelStyle}>Full Name</div>
-                  <div style={valueStyle}>
-                    {getFullName(client.firstName, client.lastName) ||
-                      client.businessName ||
-                      "-"}
+              isEditingTaxpayer ? (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 14,
+                  }}
+                >
+                  <div>
+                    <label>First Name</label>
+                    <Input
+                      style={{ width: "100%" }}
+                      value={taxpayerForm.firstName}
+                      onChange={(_, data) =>
+                        updateTaxpayerField("firstName", data.value)
+                      }
+                    />
                   </div>
-                </div>
 
-                <div>
-                  <div style={labelStyle}>Phone</div>
-                  <div style={valueStyle}>
-                    {client.contactNumber || "-"}
+                  <div>
+                    <label>Last Name</label>
+                    <Input
+                      style={{ width: "100%" }}
+                      value={taxpayerForm.lastName}
+                      onChange={(_, data) =>
+                        updateTaxpayerField("lastName", data.value)
+                      }
+                    />
                   </div>
-                </div>
 
-                <div>
-                  <div style={labelStyle}>Email</div>
+                  <div>
+                    <label>Phone</label>
+                    <Input
+                      style={{ width: "100%" }}
+                      value={taxpayerForm.contactNumber}
+                      onChange={(_, data) =>
+                        updateTaxpayerField("contactNumber", data.value)
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label>Email</label>
+                    <Input
+                      type="email"
+                      style={{ width: "100%" }}
+                      value={taxpayerForm.email}
+                      onChange={(_, data) =>
+                        updateTaxpayerField("email", data.value)
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label>Contact Person</label>
+                    <Input
+                      style={{ width: "100%" }}
+                      value={taxpayerForm.contactPerson}
+                      onChange={(_, data) =>
+                        updateTaxpayerField("contactPerson", data.value)
+                      }
+                    />
+                  </div>
+
+                  {editError && (
+                    <div
+                      role="alert"
+                      style={{
+                        color: "#d13438",
+                        fontSize: 13,
+                      }}
+                    >
+                      {editError}
+                    </div>
+                  )}
+
                   <div
                     style={{
-                      ...valueStyle,
-                      overflowWrap: "anywhere",
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      gap: 8,
+                      marginTop: 6,
                     }}
                   >
-                    {client.email || "-"}
-                  </div>
-                </div>
+                    <Button
+                      appearance="secondary"
+                      disabled={isUpdatingClient}
+                      onClick={handleCancelTaxpayerEdit}
+                    >
+                      Cancel
+                    </Button>
 
-                <div>
-                  <div style={labelStyle}>Contact Person</div>
-                  <div style={valueStyle}>
-                    {client.contactPerson || "-"}
+                    <Button
+                      appearance="primary"
+                      disabled={isUpdatingClient}
+                      onClick={handleUpdateTaxpayer}
+                    >
+                      {isUpdatingClient ? "Saving..." : "Save Changes"}
+                    </Button>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 20,
+                  }}
+                >
+                  <div>
+                    <div style={labelStyle}>Full Name</div>
+                    <div style={valueStyle}>
+                      {getFullName(client.firstName, client.lastName) ||
+                        client.businessName ||
+                        "-"}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={labelStyle}>Phone</div>
+                    <div style={valueStyle}>
+                      {client.contactNumber || "-"}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={labelStyle}>Email</div>
+                    <div
+                      style={{
+                        ...valueStyle,
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {client.email || "-"}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={labelStyle}>Contact Person</div>
+                    <div style={valueStyle}>
+                      {client.contactPerson || "-"}
+                    </div>
+                  </div>
+                </div>
+              )
             ) : (
               <div style={labelStyle}>
                 No taxpayer information available.
@@ -929,144 +1122,6 @@ export default function TaxReturnsDashboard() {
           </DialogBody>
         </DialogSurface>
       </Dialog>
-
-      {/* EDIT TAXPAYER DIALOG */}
-      <Dialog
-        open={isEditTaxpayerOpen}
-        onOpenChange={(_, data) => {
-          if (!isUpdatingClient && !data.open) {
-            setIsEditTaxpayerOpen(false);
-            setEditError("");
-          }
-        }}
-      >
-        <DialogSurface
-          style={{
-            width: 520,
-            maxWidth: "90%",
-          }}
-        >
-          <DialogBody>
-            <DialogTitle>Edit Taxpayer Information</DialogTitle>
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-                marginTop: 18,
-              }}
-            >
-              {/* FULL NAME */}
-              <div
-                style={{
-                  display: "flex",
-                  gap: 12,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div style={{ flex: "1 1 180px" }}>
-                  <label>First Name</label>
-
-                  <Input
-                    style={{ width: "100%" }}
-                    value={taxpayerForm.firstName}
-                    onChange={(_, data) =>
-                      updateTaxpayerField("firstName", data.value)
-                    }
-                  />
-                </div>
-
-                <div style={{ flex: "1 1 180px" }}>
-                  <label>Last Name</label>
-
-                  <Input
-                    style={{ width: "100%" }}
-                    value={taxpayerForm.lastName}
-                    onChange={(_, data) =>
-                      updateTaxpayerField("lastName", data.value)
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* PHONE */}
-              <div>
-                <label>Phone</label>
-
-                <Input
-                  style={{ width: "100%" }}
-                  value={taxpayerForm.contactNumber}
-                  onChange={(_, data) =>
-                    updateTaxpayerField("contactNumber", data.value)
-                  }
-                />
-              </div>
-
-              {/* EMAIL */}
-              <div>
-                <label>Email</label>
-
-                <Input
-                  type="email"
-                  style={{ width: "100%" }}
-                  value={taxpayerForm.email}
-                  onChange={(_, data) =>
-                    updateTaxpayerField("email", data.value)
-                  }
-                />
-              </div>
-
-              {/* CONTACT PERSON */}
-              <div>
-                <label>Contact Person</label>
-
-                <Input
-                  style={{ width: "100%" }}
-                  value={taxpayerForm.contactPerson}
-                  onChange={(_, data) =>
-                    updateTaxpayerField("contactPerson", data.value)
-                  }
-                />
-              </div>
-
-              {/* ERROR */}
-              {editError && (
-                <div
-                  role="alert"
-                  style={{
-                    color: "#d13438",
-                    fontSize: 13,
-                  }}
-                >
-                  {editError}
-                </div>
-              )}
-            </div>
-
-            <DialogActions>
-              <Button
-                appearance="secondary"
-                disabled={isUpdatingClient}
-                onClick={() => {
-                  setIsEditTaxpayerOpen(false);
-                  setEditError("");
-                }}
-              >
-                Cancel
-              </Button>
-
-              <Button
-                appearance="primary"
-                disabled={isUpdatingClient}
-                onClick={handleUpdateTaxpayer}
-              >
-                {isUpdatingClient ? "Saving..." : "Save Changes"}
-              </Button>
-            </DialogActions>
-          </DialogBody>
-        </DialogSurface>
-      </Dialog>
     </div>
   );
 }
@@ -1082,6 +1137,8 @@ const headerStyle: CSSProperties = {
 const cellStyle: CSSProperties = {
   padding: "10px 14px",
   color: "#333",
+  textDecoration: "none",
+  borderBottom: "none",
 };
 
 const labelStyle: CSSProperties = {

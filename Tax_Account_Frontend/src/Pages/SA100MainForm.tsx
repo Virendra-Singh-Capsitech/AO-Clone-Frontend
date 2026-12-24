@@ -92,7 +92,7 @@ const SA100MainForm = () => {
         showSA102={showSA102}
       />
 
-      <div style={{ flex: 1, padding: "20px" }}>
+      <div style={{ flex: 1, padding: "50px" }}>
         {renderSelectedForm()}
       </div>
     </div>
