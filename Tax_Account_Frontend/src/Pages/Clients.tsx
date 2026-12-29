@@ -1,51 +1,24 @@
+
 import { useState, useEffect } from "react";
 import { useFormik } from "formik";
 import { useNavigate, useParams } from "react-router-dom";
+import { Business as addBusiness, getBusinesses } from "../Services/AuthService";
+import {Button, Drawer, DrawerBody, DrawerHeader, DrawerHeaderTitle,
+  Field, Input, Textarea, Dropdown, Option, Radio, RadioGroup,} from "@fluentui/react-components";
 
 import {
-  Business as addBusiness,
-  getBusinesses,
-} from "../Services/AuthService";
+  DetailsList, SearchBox, ComboBox, SelectionMode,
+  type IColumn, type IComboBoxOption,
 
-import {
-  Button,
-  Drawer,
-  DrawerBody,
-  DrawerHeader,
-  DrawerHeaderTitle,
-  Field,
-  Input,
-  Textarea,
-  Dropdown,
-  Option,
-  Radio,
-  RadioGroup,
-} from "@fluentui/react-components";
-
-import {
-  AddRegular,
-  DismissRegular,
-  SearchRegular,
-  ArrowClockwiseRegular,
-} from "@fluentui/react-icons";
-
+} from "@fluentui/react";
+import { AddRegular, DismissRegular, ArrowClockwiseRegular } from "@fluentui/react-icons";
 import "../styles/Clients.css";
-
-// TYPES
 
 type TabType = "Businesses" | "Contacts" | "Users Management";
 type ContactMode = "New" | "Existing";
-
 type ProfileTab =
-  | "Profile"
-  | "History"
-  | "Billing"
-  | "Approvals"
-  | "Communication"
-  | "Contacts"
-  | "AML"
-  | "Data-link"
-  | "Documents";
+  | "Profile" | "History" | "Billing" | "Approvals" | "Communication"
+  | "Contacts" | "AML" | "Data-link" | "Documents";
 
 interface Business {
   id: string;
@@ -67,69 +40,36 @@ interface PaginatedResponse {
   totalPages: number;
 }
 
-// BUSINESS TYPES
-
 const businessTypes = [
-  "Limited",
-  "LLP",
-  "Individual",
-  "Partnership",
-  "Trust",
-  "Limited Partnership",
-  "Charitable Company",
-  "Charitable Incorporated Organisation",
-  "Unincorporated Charity",
+  "Limited", "LLP", "Individual", "Partnership", "Trust",
+  "Limited Partnership", "Charitable Company",
+  "Charitable Incorporated Organisation", "Unincorporated Charity",
   "Proposed Company",
 ];
 
-// PROFILE TABS
-
 const profileTabs: ProfileTab[] = [
-  "Profile",
-  "History",
-  "Billing",
-  "Approvals",
-  "Communication",
-  "Contacts",
-  "AML",
-  "Data-link",
-  "Documents",
+  "Profile", "History", "Billing", "Approvals", "Communication",
+  "Contacts", "AML", "Data-link", "Documents",
 ];
 
 const joinerFields = [
-  "Closed/won date",
-  "Occupation/Industry",
-  "IR35 status",
-  "Lead source",
-  "Service commence date",
-  "First DD collection",
-  "Engagement email sent",
-  "T&C sign date",
-  "Onboarding completed on",
-  "Contract info",
-  "Previous accountant",
-  "Agency name",
-  "Sales rep.",
-  "Comm. paid",
-  "End client",
-  "NTU",
-  "NTU reason",
-  "Group company package",
-  "Group company annual fee",
-  "Referred by",
-  "Referrer paid",
+  "Closed/won date", "Occupation/Industry", "IR35 status", "Lead source",
+  "Service commence date", "First DD collection", "Engagement email sent",
+  "T&C sign date", "Onboarding completed on",
 ];
 
-const assignmentFields = [
-  "First response",
-  "Account manager",
-  "Team",
-  "Mode",
-  "Accountant",
-  "Payroll manager",
+const assignmentFields = ["First response", "Account manager", "Team"];
+
+const statusOptions: IComboBoxOption[] = [
+  { key: "All Status", text: "All Status" },
+  { key: "Active", text: "Active" },
+  { key: "Inactive", text: "Inactive" },
 ];
 
-// INITIAL FORM VALUES
+const businessTypeOptions: IComboBoxOption[] = [
+  { key: "All Types", text: "All Types" },
+  ...businessTypes.map(type => ({ key: type, text: type })),
+];
 
 const initialValues = {
   businessName: "",
@@ -149,8 +89,7 @@ const initialValues = {
   existingContactId: "",
 };
 
-// CLIENT PROFILE COMPONENT
-
+// Client profile
 const ClientProfile = ({
   business,
   onBack,
@@ -160,17 +99,11 @@ const ClientProfile = ({
   onBack: () => void;
   onTaxReturns: () => void;
 }) => {
-  const [activeProfileTab, setActiveProfileTab] =
-    useState<ProfileTab>("Profile");
-
-  const [extraDetails, setExtraDetails] =
-    useState<Record<string, string>>({});
+  const [activeProfileTab, setActiveProfileTab] = useState<ProfileTab>("Profile");
+  const [extraDetails, setExtraDetails] = useState<Record<string, string>>({});
 
   const updateDetail = (field: string, value: string) => {
-    setExtraDetails(previous => ({
-      ...previous,
-      [field]: value,
-    }));
+    setExtraDetails(previous => ({ ...previous, [field]: value }));
   };
 
   return (
@@ -188,7 +121,6 @@ const ClientProfile = ({
           <div className="profile-avatar">
             {business.businessName?.charAt(0).toUpperCase() || "B"}
           </div>
-
           <div>
             <h2>{business.businessName}</h2>
             <div className="profile-badges">
@@ -197,28 +129,14 @@ const ClientProfile = ({
             </div>
           </div>
         </div>
-
-        <button
-          className="profile-settings"
-          type="button"
-          title="Settings"
-        >
-          ⚙
-        </button>
+        <button className="profile-settings" type="button" title="Settings">⚙</button>
       </div>
 
       <div className="profile-actions">
         {[
-          ["▤", "Document"],
-          ["✉", "Email"],
-          ["£", "Billing"],
-          ["⌕", "Search"],
-          ["▤", "Notes"],
-          ["↗", "Link"],
-          ["▦", "Calendar"],
-          ["▣", "Lock"],
-          ["♙", "User"],
-          ["○", "Other"],
+          ["▤", "Document"], ["✉", "Email"], ["£", "Billing"],
+          ["⌕", "Search"], ["▤", "Notes"], ["↗", "Link"],
+          ["▦", "Calendar"], ["▣", "Lock"], ["♙", "User"], ["○", "Other"],
         ].map(([icon, label]) => (
           <button
             type="button"
@@ -257,33 +175,27 @@ const ClientProfile = ({
         <>
           <section className="profile-section">
             <h3>Business Information</h3>
-
             <div className="profile-grid">
               <div>
                 <label>Business Name</label>
                 <Input value={business.businessName || ""} readOnly />
               </div>
-
               <div>
                 <label>Business Type</label>
                 <Input value={business.businessType || ""} readOnly />
               </div>
-
               <div>
                 <label>Client Reference</label>
                 <Input value={business.clientReference || ""} readOnly />
               </div>
-
               <div>
                 <label>Contact Person</label>
                 <Input value={business.contactPerson || ""} readOnly />
               </div>
-
               <div>
                 <label>Phone Number</label>
                 <Input value={business.contactNumber || ""} readOnly />
               </div>
-
               <div>
                 <label>Email</label>
                 <Input value={business.email || ""} readOnly />
@@ -293,7 +205,6 @@ const ClientProfile = ({
 
           <section className="profile-section">
             <h3>Joiner Information</h3>
-
             <div className="profile-grid">
               {joinerFields.map(field => (
                 <div key={field}>
@@ -301,22 +212,17 @@ const ClientProfile = ({
                   <Input
                     placeholder="Add value..."
                     value={extraDetails[field] || ""}
-                    onChange={(_, data) =>
-                      updateDetail(field, data.value)
-                    }
+                    onChange={(_, data) => updateDetail(field, data.value)}
                   />
                 </div>
               ))}
             </div>
-
             <div className="profile-notes">
               <label>Other notes</label>
               <Textarea
                 placeholder="Enter other notes..."
                 value={extraDetails["Other notes"] || ""}
-                onChange={(_, data) =>
-                  updateDetail("Other notes", data.value)
-                }
+                onChange={(_, data) => updateDetail("Other notes", data.value)}
                 resize="vertical"
               />
             </div>
@@ -324,7 +230,6 @@ const ClientProfile = ({
 
           <section className="profile-section">
             <h3>Assignment</h3>
-
             <div className="profile-grid">
               {assignmentFields.map(field => (
                 <div key={field}>
@@ -332,9 +237,7 @@ const ClientProfile = ({
                   <Input
                     placeholder="Assign..."
                     value={extraDetails[field] || ""}
-                    onChange={(_, data) =>
-                      updateDetail(field, data.value)
-                    }
+                    onChange={(_, data) => updateDetail(field, data.value)}
                   />
                 </div>
               ))}
@@ -359,8 +262,7 @@ const ClientProfile = ({
   );
 };
 
-// MAIN CLIENTS COMPONENT
-
+// Main clients component
 const Clients = ({
   openProfileOnClick = true,
 }: {
@@ -369,32 +271,22 @@ const Clients = ({
   const navigate = useNavigate();
   const { clientId } = useParams<{ clientId: string }>();
 
-  const [activeTab, setActiveTab] =
-    useState<TabType>("Businesses");
-
-  const [isBusinessDrawerOpen, setIsBusinessDrawerOpen] =
-    useState(false);
-
-  const [isContactSectionOpen, setIsContactSectionOpen] =
-    useState(false);
-
+  const [activeTab, setActiveTab] = useState<TabType>("Businesses");
+  const [isBusinessDrawerOpen, setIsBusinessDrawerOpen] = useState(false);
+  const [isContactSectionOpen, setIsContactSectionOpen] = useState(false);
   const [businesses, setBusinesses] = useState<Business[]>([]);
-
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [totalRecords, setTotalRecords] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-
   const [isLoading, setIsLoading] = useState(false);
   const [fetchError, setFetchError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] =
-    useState("All Status");
+  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [businessTypeFilter, setBusinessTypeFilter] = useState("All Types");
 
-  // BUSINESS CLICK
-
+  // Handle business selection
   const handleBusinessClick = (businessId: string) => {
     if (!openProfileOnClick) {
       navigate(`/Dashboard/TaxandAccount/${businessId}`);
@@ -404,8 +296,7 @@ const Clients = ({
     navigate(`/Dashboard/Clients/business/${businessId}`);
   };
 
-  // FETCH BUSINESSES
-
+  // Fetch businesses
   useEffect(() => {
     if (!openProfileOnClick) return;
 
@@ -417,9 +308,7 @@ const Clients = ({
         setFetchError("");
 
         if (clientId) {
-          const firstResponse: PaginatedResponse =
-            await getBusinesses(1, 10);
-
+          const firstResponse: PaginatedResponse = await getBusinesses(1, 10);
           const remainingPages = await Promise.all(
             Array.from(
               { length: Math.max(0, firstResponse.totalPages - 1) },
@@ -440,8 +329,7 @@ const Clients = ({
           setTotalRecords(firstResponse.totalRecords);
           setTotalPages(firstResponse.totalPages);
         } else {
-          const response: PaginatedResponse =
-            await getBusinesses(pageNumber, pageSize);
+          const response: PaginatedResponse = await getBusinesses(pageNumber, pageSize);
 
           if (cancelled) return;
 
@@ -469,8 +357,7 @@ const Clients = ({
     };
   }, [pageNumber, pageSize, refreshKey, openProfileOnClick, clientId]);
 
-  // FETCH ALL BUSINESSES FOR TAX & ACCOUNTS
-
+  // Fetch all businesses for Tax & Account
   useEffect(() => {
     if (openProfileOnClick) return;
 
@@ -481,9 +368,7 @@ const Clients = ({
         setIsLoading(true);
         setFetchError("");
 
-        const firstResponse: PaginatedResponse =
-          await getBusinesses(1, 10);
-
+        const firstResponse: PaginatedResponse = await getBusinesses(1, 10);
         const remainingPages = await Promise.all(
           Array.from(
             { length: Math.max(0, firstResponse.totalPages - 1) },
@@ -519,17 +404,14 @@ const Clients = ({
     };
   }, [refreshKey, openProfileOnClick]);
 
-  // GET SELECTED BUSINESS FROM URL
-
+  // Get selected business from URL
   const selectedBusiness = clientId
     ? businesses.find(business => business.id === clientId) ?? null
     : null;
 
-  // FORMIK
-
+  // Formik setup
   const formik = useFormik({
     initialValues,
-
     onSubmit: async (values, { resetForm }) => {
       try {
         const payload = {
@@ -541,27 +423,19 @@ const Clients = ({
         };
 
         await addBusiness(payload);
-
         setPageNumber(1);
         setRefreshKey(previous => previous + 1);
-
         resetForm();
         setIsContactSectionOpen(false);
         setIsBusinessDrawerOpen(false);
       } catch (error) {
         console.error("Business registration error:", error);
-
-        alert(
-          error instanceof Error
-            ? error.message
-            : "Something went wrong."
-        );
+        alert(error instanceof Error ? error.message : "Something went wrong.");
       }
     },
   });
 
-  // DRAWER HANDLERS
-
+  // Handle drawer actions
   const handleOpenDrawer = () => {
     formik.resetForm();
     setIsContactSectionOpen(false);
@@ -578,8 +452,7 @@ const Clients = ({
     setRefreshKey(previous => previous + 1);
   };
 
-  // FILTER BUSINESSES
-
+  // Filter businesses
   const filteredBusinesses = businesses.filter(business => {
     const search = searchTerm.toLowerCase().trim();
 
@@ -591,25 +464,22 @@ const Clients = ({
       (business.clientReference ?? "").toLowerCase().includes(search);
 
     const currentStatus = business.status ?? "Active";
-
     const matchesStatus =
       statusFilter === "All Status" ||
       currentStatus.toLowerCase() === statusFilter.toLowerCase();
 
-    return matchesSearch && matchesStatus;
+    const matchesBusinessType =
+      businessTypeFilter === "All Types" ||
+      (business.businessType ?? "").toLowerCase() === businessTypeFilter.toLowerCase();
+
+    return matchesSearch && matchesStatus && matchesBusinessType;
   });
 
   const displayedBusinesses = openProfileOnClick
     ? filteredBusinesses
-    : filteredBusinesses.slice(
-        (pageNumber - 1) * pageSize,
-        pageNumber * pageSize
-      );
+    : filteredBusinesses.slice((pageNumber - 1) * pageSize, pageNumber * pageSize);
 
-  const displayTotalRecords = openProfileOnClick
-    ? totalRecords
-    : filteredBusinesses.length;
-
+  const displayTotalRecords = openProfileOnClick ? totalRecords : filteredBusinesses.length;
   const displayTotalPages = openProfileOnClick
     ? totalPages
     : Math.ceil(filteredBusinesses.length / pageSize);
@@ -622,12 +492,156 @@ const Clients = ({
     )
   );
 
-  // PAGINATION
+  // Business DetailsList columns
+  const businessColumns: IColumn[] = [
+    {
+      key: "clientReference",
+      name: "Client Id",
+      fieldName: "clientReference",
+      minWidth: 90,
+      maxWidth: 120,
+      isResizable: true,
+      onRender: (item?: Business) => item?.clientReference || "-",
+    },
+    {
+      key: "businessName",
+      name: "Business Name",
+      fieldName: "businessName",
+      minWidth: 150,
+      maxWidth: 220,
+      isResizable: true,
+      onRender: (item?: Business) => (
+        <Button
+          appearance="subtle"
+          size="small"
+          onClick={() => item && handleBusinessClick(item.id)}
+        >
+          {item?.businessName || "-"}
+        </Button>
+      ),
+    },
+    {
+      key: "businessType",
+      name: "Business Type",
+      fieldName: "businessType",
+      minWidth: 110,
+      maxWidth: 150,
+      isResizable: true,
+    },
+    {
+      key: "contactPerson",
+      name: "Contact Person",
+      fieldName: "contactPerson",
+      minWidth: 130,
+      maxWidth: 180,
+      isResizable: true,
+      onRender: (item?: Business) => item?.contactPerson || "-",
+    },
+    {
+      key: "contactNumber",
+      name: "Phone Number",
+      fieldName: "contactNumber",
+      minWidth: 120,
+      maxWidth: 150,
+      isResizable: true,
+      onRender: (item?: Business) => item?.contactNumber || "-",
+    },
+    {
+      key: "email",
+      name: "Email",
+      fieldName: "email",
+      minWidth: 150,
+      maxWidth: 220,
+      isResizable: true,
+    },
+    {
+      key: "status",
+      name: "Status",
+      fieldName: "status",
+      minWidth: 90,
+      maxWidth: 110,
+      isResizable: true,
+      onRender: (item?: Business) => {
+        const status = item?.status || "Active";
 
+        return (
+          <span className={`business-status ${status.toLowerCase()}`}>
+            {status}
+          </span>
+        );
+      },
+    },
+    {
+      key: "notes",
+      name: "Notes",
+      fieldName: "notes",
+      minWidth: 120,
+      maxWidth: 200,
+      isResizable: true,
+      onRender: (item?: Business) => item?.notes || "-",
+    },
+  ];
+
+  // Contact DetailsList columns
+  const contactColumns: IColumn[] = [
+    {
+      key: "contactPerson",
+      name: "Contact Name",
+      fieldName: "contactPerson",
+      minWidth: 140,
+      maxWidth: 200,
+      isResizable: true,
+      onRender: (item?: Business) => item?.contactPerson || "-",
+    },
+    {
+      key: "contactNumber",
+      name: "Phone Number",
+      fieldName: "contactNumber",
+      minWidth: 120,
+      maxWidth: 160,
+      isResizable: true,
+      onRender: (item?: Business) => item?.contactNumber || "-",
+    },
+    {
+      key: "email",
+      name: "Email",
+      fieldName: "email",
+      minWidth: 160,
+      maxWidth: 220,
+      isResizable: true,
+      onRender: (item?: Business) => item?.email || "-",
+    },
+    {
+      key: "notes",
+      name: "Notes",
+      fieldName: "notes",
+      minWidth: 120,
+      maxWidth: 200,
+      isResizable: true,
+      onRender: (item?: Business) => item?.notes || "-",
+    },
+    {
+      key: "businessName",
+      name: "Associated Business",
+      fieldName: "businessName",
+      minWidth: 150,
+      maxWidth: 220,
+      isResizable: true,
+      onRender: (item?: Business) => (
+        <Button
+          appearance="subtle"
+          size="small"
+          onClick={() => item && handleBusinessClick(item.id)}
+        >
+          {item?.businessName || "-"}
+        </Button>
+      ),
+    },
+  ];
+
+  // Handle pagination
   const handlePreviousPage = () => {
-    if (pageNumber > 1) {
-      setPageNumber(previous => previous - 1);
-    }
+    if (pageNumber > 1) setPageNumber(previous => previous - 1);
   };
 
   const handleNextPage = () => {
@@ -637,33 +651,19 @@ const Clients = ({
   };
 
   const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= displayTotalPages) {
-      setPageNumber(page);
-    }
+    if (page >= 1 && page <= displayTotalPages) setPageNumber(page);
   };
 
-  const startRecord =
-    displayTotalRecords === 0
-      ? 0
-      : (pageNumber - 1) * pageSize + 1;
+  const startRecord = displayTotalRecords === 0 ? 0 : (pageNumber - 1) * pageSize + 1;
+  const endRecord = Math.min(pageNumber * pageSize, displayTotalRecords);
 
-  const endRecord = Math.min(
-    pageNumber * pageSize,
-    displayTotalRecords
-  );
-
-  // PROFILE DISPLAY
-
+  // Show the client profile
   if (clientId && isLoading && !selectedBusiness) {
     return <p className="empty-message">Loading client profile...</p>;
   }
 
   if (clientId && fetchError) {
-    return (
-      <p className="empty-message" role="alert">
-        {fetchError}
-      </p>
-    );
+    return <p className="empty-message" role="alert">{fetchError}</p>;
   }
 
   if (clientId && !isLoading && !selectedBusiness) {
@@ -676,9 +676,7 @@ const Clients = ({
         business={selectedBusiness}
         onBack={() => navigate("/Dashboard/BusinessClients")}
         onTaxReturns={() =>
-          navigate(
-            `/Dashboard/Clients/business/${selectedBusiness.id}/tax-returns`
-          )
+          navigate(`/Dashboard/Clients/business/${selectedBusiness.id}/tax-returns`)
         }
       />
     );
@@ -686,22 +684,13 @@ const Clients = ({
 
   return (
     <div className="clients-page">
-      {/* TABS */}
-
+      {/* Tabs */}
       <div className="clients-tabs">
-        {(
-          [
-            "Businesses",
-            "Contacts",
-            "Users Management",
-          ] as TabType[]
-        ).map(tab => (
+        {(["Businesses", "Contacts", "Users Management"] as TabType[]).map(tab => (
           <button
             type="button"
             key={tab}
-            className={`clients-tab ${
-              activeTab === tab ? "active" : ""
-            }`}
+            className={`clients-tab ${activeTab === tab ? "active" : ""}`}
             onClick={() => setActiveTab(tab)}
           >
             {tab}
@@ -709,20 +698,14 @@ const Clients = ({
         ))}
       </div>
 
-      {/* BUSINESSES TAB */}
-
+      {/* Businesses tab */}
       {activeTab === "Businesses" && (
         <>
           <div className="business-toolbar">
             <div className="business-toolbar-left">
-              <Button
-                appearance="subtle"
-                icon={<AddRegular />}
-                onClick={handleOpenDrawer}
-              >
+              <Button appearance="subtle" icon={<AddRegular />} onClick={handleOpenDrawer}>
                 Add business
               </Button>
-
               <Button
                 appearance="subtle"
                 icon={<ArrowClockwiseRegular />}
@@ -734,142 +717,74 @@ const Clients = ({
             </div>
 
             <div className="business-filters">
-              <Input
+              <SearchBox
                 className="business-search"
-                placeholder="Search..."
-                contentBefore={<SearchRegular />}
+                placeholder="Search businesses..."
                 value={searchTerm}
-                onChange={(_, data) => {
-                  setSearchTerm(data.value);
+                onChange={(_, newValue) => {
+                  setSearchTerm(newValue || "");
                   setPageNumber(1);
                 }}
               />
-
-              <Dropdown
+              <ComboBox
                 className="business-status-filter"
-                value={statusFilter}
-                selectedOptions={[statusFilter]}
-                onOptionSelect={(_, data) => {
-                  setStatusFilter(data.optionValue ?? "All Status");
+                options={statusOptions}
+                selectedKey={statusFilter}
+                onChange={(_, option) => {
+                  setStatusFilter(String(option?.key ?? "All Status"));
                   setPageNumber(1);
                 }}
-              >
-                <Option value="All Status">All Status</Option>
-                <Option value="Active">Active</Option>
-                <Option value="Inactive">Inactive</Option>
-              </Dropdown>
+              />
+              <ComboBox
+                className="business-type-filter"
+                options={businessTypeOptions}
+                selectedKey={businessTypeFilter}
+                onChange={(_, option) => {
+                  setBusinessTypeFilter(String(option?.key ?? "All Types"));
+                  setPageNumber(1);
+                }}
+              />
             </div>
           </div>
 
-          {isLoading && (
-            <p className="empty-message">Loading businesses...</p>
-          )}
-
-          {fetchError && (
-            <p className="empty-message" role="alert">
-              {fetchError}
-            </p>
-          )}
+          {isLoading && <p className="empty-message">Loading businesses...</p>}
+          {fetchError && <p className="empty-message" role="alert">{fetchError}</p>}
 
           {!isLoading && !fetchError && (
             displayedBusinesses.length === 0 ? (
               <p className="empty-message">No businesses found.</p>
             ) : (
               <div className="business-table-wrapper">
-                <table className="business-table">
-                  <thead>
-                    <tr>
-                      <th>Client Id</th>
-                      <th>Business Name</th>
-                      <th>Business Type</th>
-                      <th>Contact Person</th>
-                      <th>Phone Number</th>
-                      <th>Email</th>
-                      <th>Status</th>
-                      <th>Notes</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {displayedBusinesses.map(business => (
-                      <tr key={business.id}>
-                        <td>{business.clientReference || "-"}</td>
-
-                        <td>
-                          <button
-                            type="button"
-                            className="business-name-link"
-                            onClick={() => handleBusinessClick(business.id)}
-                            style={{
-                              border: "none",
-                              background: "transparent",
-                              padding: 0,
-                              font: "inherit",
-                              textDecoration: "underline",
-                              cursor: "pointer",
-                            }}
-                          >
-                            {business.businessName}
-                          </button>
-                        </td>
-
-                        <td>{business.businessType}</td>
-                        <td>{business.contactPerson || "-"}</td>
-                        <td>{business.contactNumber || "-"}</td>
-                        <td>{business.email || "-"}</td>
-
-                        <td>
-                          <span
-                            className={`business-status ${(
-                              business.status ?? "Active"
-                            ).toLowerCase()}`}
-                          >
-                            {business.status ?? "Active"}
-                          </span>
-                        </td>
-
-                        <td>{business.notes || "-"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <DetailsList
+                  items={displayedBusinesses}
+                  columns={businessColumns}
+                  selectionMode={SelectionMode.none}
+                  isHeaderVisible
+                  compact={false}
+                />
               </div>
             )
           )}
 
-          {/* PAGINATION */}
-
+          {/* Pagination */}
           {!isLoading && !fetchError && displayTotalPages > 0 && (
             <div className="business-pagination">
               <div className="pagination-info">
-                Showing {startRecord} - {endRecord} of{" "}
-                {displayTotalRecords} businesses
+                Showing {startRecord} - {endRecord} of {displayTotalRecords} businesses
               </div>
-
               <div className="pagination-buttons">
-                <Button
-                  appearance="secondary"
-                  disabled={pageNumber === 1}
-                  onClick={handlePreviousPage}
-                >
+                <Button appearance="secondary" disabled={pageNumber === 1} onClick={handlePreviousPage}>
                   Previous
                 </Button>
-
-                {Array.from(
-                  { length: displayTotalPages },
-                  (_, index) => index + 1
-                ).map(page => (
+                {Array.from({ length: displayTotalPages }, (_, index) => index + 1).map(page => (
                   <Button
                     key={page}
-                    appearance={
-                      pageNumber === page ? "primary" : "secondary"
-                    }
+                    appearance={pageNumber === page ? "primary" : "secondary"}
                     onClick={() => handlePageChange(page)}
                   >
                     {page}
                   </Button>
                 ))}
-
                 <Button
                   appearance="secondary"
                   disabled={pageNumber >= displayTotalPages}
@@ -878,10 +793,8 @@ const Clients = ({
                   Next
                 </Button>
               </div>
-
               <div>
                 <span>Rows per page: </span>
-
                 <select
                   value={pageSize}
                   onChange={event => {
@@ -899,70 +812,31 @@ const Clients = ({
         </>
       )}
 
-      {/* CONTACTS TAB */}
-
+      {/* Contacts tab */}
       {activeTab === "Contacts" && (
         <div className="clients-list">
           <h3>Contacts</h3>
-
           {isLoading ? (
             <p className="empty-message">Loading contacts...</p>
           ) : fetchError ? (
-            <p className="empty-message" role="alert">
-              {fetchError}
-            </p>
+            <p className="empty-message" role="alert">{fetchError}</p>
           ) : contacts.length === 0 ? (
-            <p className="empty-message">
-              No contacts available yet.
-            </p>
+            <p className="empty-message">No contacts available yet.</p>
           ) : (
             <div className="business-table-wrapper">
-              <table className="business-table">
-                <thead>
-                  <tr>
-                    <th>Contact Name</th>
-                    <th>Phone Number</th>
-                    <th>Email</th>
-                    <th>Notes</th>
-                    <th>Associated Business</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {contacts.map(business => (
-                    <tr key={business.id}>
-                      <td>{business.contactPerson || "-"}</td>
-                      <td>{business.contactNumber || "-"}</td>
-                      <td>{business.email || "-"}</td>
-                      <td>{business.notes || "-"}</td>
-
-                      <td>
-                        <button
-                          type="button"
-                          className="business-name-link"
-                          onClick={() => handleBusinessClick(business.id)}
-                          style={{
-                            border: "none",
-                            background: "transparent",
-                            padding: 0,
-                            font: "inherit",
-                            cursor: "pointer",
-                          }}
-                        >
-                          {business.businessName}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <DetailsList
+                items={contacts}
+                columns={contactColumns}
+                selectionMode={SelectionMode.none}
+                isHeaderVisible
+                compact={false}
+              />
             </div>
           )}
         </div>
       )}
 
-      {/* ADD BUSINESS DRAWER */}
-
+      {/* Add business drawer */}
       <Drawer
         className="business-drawer"
         type="overlay"
@@ -988,35 +862,22 @@ const Clients = ({
         </DrawerHeader>
 
         <DrawerBody>
-          <form
-            className="business-form"
-            onSubmit={formik.handleSubmit}
-          >
+          <form className="business-form" onSubmit={formik.handleSubmit}>
             <div className="form-row">
               <Field label="Type" required>
                 <Dropdown
                   placeholder="Select Type"
                   value={formik.values.businessType}
-                  selectedOptions={
-                    formik.values.businessType
-                      ? [formik.values.businessType]
-                      : []
-                  }
+                  selectedOptions={formik.values.businessType ? [formik.values.businessType] : []}
                   onOptionSelect={(_, data) =>
-                    formik.setFieldValue(
-                      "businessType",
-                      data.optionValue ?? ""
-                    )
+                    formik.setFieldValue("businessType", data.optionValue ?? "")
                   }
                 >
                   {businessTypes.map(type => (
-                    <Option key={type} value={type}>
-                      {type}
-                    </Option>
+                    <Option key={type} value={type}>{type}</Option>
                   ))}
                 </Dropdown>
               </Field>
-
               <Field label="Business name or number" required>
                 <Input
                   name="businessName"
@@ -1031,14 +892,10 @@ const Clients = ({
               <button
                 type="button"
                 className="contact-section-header"
-                onClick={() =>
-                  setIsContactSectionOpen(previous => !previous)
-                }
+                onClick={() => setIsContactSectionOpen(previous => !previous)}
                 aria-expanded={isContactSectionOpen}
               >
-                <span>
-                  {isContactSectionOpen ? "− Contact" : "+ Contact"}
-                </span>
+                <span>{isContactSectionOpen ? "− Contact" : "+ Contact"}</span>
               </button>
 
               {isContactSectionOpen && (
@@ -1046,15 +903,9 @@ const Clients = ({
                   <RadioGroup
                     layout="horizontal"
                     value={formik.values.contactMode}
-                    onChange={(_, data) =>
-                      formik.setFieldValue("contactMode", data.value)
-                    }
+                    onChange={(_, data) => formik.setFieldValue("contactMode", data.value)}
                   >
                     <Radio value="New" label="Add new contact" />
-                    <Radio
-                      value="Existing"
-                      label="Link with existing contact"
-                    />
                   </RadioGroup>
 
                   {formik.values.contactMode === "New" ? (
@@ -1064,17 +915,12 @@ const Clients = ({
                           <Input
                             placeholder="First name"
                             value={formik.values.firstName}
-                            onChange={(_, data) =>
-                              formik.setFieldValue("firstName", data.value)
-                            }
+                            onChange={(_, data) => formik.setFieldValue("firstName", data.value)}
                           />
-
                           <Input
                             placeholder="Last name"
                             value={formik.values.lastName}
-                            onChange={(_, data) =>
-                              formik.setFieldValue("lastName", data.value)
-                            }
+                            onChange={(_, data) => formik.setFieldValue("lastName", data.value)}
                           />
                         </div>
                       </Field>
@@ -1083,9 +929,7 @@ const Clients = ({
                         <Input
                           placeholder="Enter alias"
                           value={formik.values.alias}
-                          onChange={(_, data) =>
-                            formik.setFieldValue("alias", data.value)
-                          }
+                          onChange={(_, data) => formik.setFieldValue("alias", data.value)}
                         />
                       </Field>
 
@@ -1093,27 +937,15 @@ const Clients = ({
                         <Field label="Designation">
                           <Input
                             value={formik.values.designation}
-                            onChange={(_, data) =>
-                              formik.setFieldValue("designation", data.value)
-                            }
+                            onChange={(_, data) => formik.setFieldValue("designation", data.value)}
                           />
                         </Field>
-
                         <Field label="Mode">
                           <Dropdown
                             placeholder="Select"
                             value={formik.values.mode}
-                            selectedOptions={
-                              formik.values.mode
-                                ? [formik.values.mode]
-                                : []
-                            }
-                            onOptionSelect={(_, data) =>
-                              formik.setFieldValue(
-                                "mode",
-                                data.optionValue ?? ""
-                              )
-                            }
+                            selectedOptions={formik.values.mode ? [formik.values.mode] : []}
+                            onOptionSelect={(_, data) => formik.setFieldValue("mode", data.optionValue ?? "")}
                           >
                             <Option value="Primary">Primary</Option>
                             <Option value="Secondary">Secondary</Option>
@@ -1127,27 +959,12 @@ const Clients = ({
                             type="tel"
                             placeholder="Phone number"
                             value={formik.values.contactNumber}
-                            onChange={(_, data) =>
-                              formik.setFieldValue(
-                                "contactNumber",
-                                data.value
-                              )
-                            }
+                            onChange={(_, data) => formik.setFieldValue("contactNumber", data.value)}
                           />
-
                           <Dropdown
                             value={formik.values.phoneType}
-                            selectedOptions={
-                              formik.values.phoneType
-                                ? [formik.values.phoneType]
-                                : []
-                            }
-                            onOptionSelect={(_, data) =>
-                              formik.setFieldValue(
-                                "phoneType",
-                                data.optionValue ?? "Work"
-                              )
-                            }
+                            selectedOptions={formik.values.phoneType ? [formik.values.phoneType] : []}
+                            onOptionSelect={(_, data) => formik.setFieldValue("phoneType", data.optionValue ?? "Work")}
                           >
                             <Option value="Home">Home</Option>
                             <Option value="Work">Work</Option>
@@ -1162,24 +979,12 @@ const Clients = ({
                             type="email"
                             placeholder="Email address"
                             value={formik.values.email}
-                            onChange={(_, data) =>
-                              formik.setFieldValue("email", data.value)
-                            }
+                            onChange={(_, data) => formik.setFieldValue("email", data.value)}
                           />
-
                           <Dropdown
                             value={formik.values.emailType}
-                            selectedOptions={
-                              formik.values.emailType
-                                ? [formik.values.emailType]
-                                : []
-                            }
-                            onOptionSelect={(_, data) =>
-                              formik.setFieldValue(
-                                "emailType",
-                                data.optionValue ?? "Work"
-                              )
-                            }
+                            selectedOptions={formik.values.emailType ? [formik.values.emailType] : []}
+                            onOptionSelect={(_, data) => formik.setFieldValue("emailType", data.optionValue ?? "Work")}
                           >
                             <Option value="Home">Home</Option>
                             <Option value="Work">Work</Option>
@@ -1190,9 +995,7 @@ const Clients = ({
                       <Field label="Notes">
                         <Textarea
                           value={formik.values.notes}
-                          onChange={(_, data) =>
-                            formik.setFieldValue("notes", data.value)
-                          }
+                          onChange={(_, data) => formik.setFieldValue("notes", data.value)}
                           resize="vertical"
                         />
                       </Field>
@@ -1202,12 +1005,7 @@ const Clients = ({
                       <Input
                         placeholder="Enter existing contact ID"
                         value={formik.values.existingContactId}
-                        onChange={(_, data) =>
-                          formik.setFieldValue(
-                            "existingContactId",
-                            data.value
-                          )
-                        }
+                        onChange={(_, data) => formik.setFieldValue("existingContactId", data.value)}
                       />
                     </Field>
                   )}
@@ -1216,14 +1014,9 @@ const Clients = ({
             </div>
 
             <div className="form-actions">
-              <Button
-                type="button"
-                appearance="secondary"
-                onClick={handleCloseDrawer}
-              >
+              <Button type="button" appearance="secondary" onClick={handleCloseDrawer}>
                 Cancel
               </Button>
-
               <Button
                 type="submit"
                 appearance="primary"

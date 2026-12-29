@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fluentui/react": "^8.125.11",
     "@fluentui/react-components": "^9.75.3",
     "formik": "^2.4.9",
     "react": "^19.3.1",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Input } from "@fluentui/react-components";
 import {
   SearchRegular,
@@ -6,30 +7,41 @@ import {
   ChevronDownRegular,
 } from "@fluentui/react-icons";
 
+import { logoutUser } from "../../Services/AuthService";
+
 interface NavbarProps {
   userName: string;
   onAppChange: (app: string) => void;
 }
 
 const Navbar = ({ userName, onAppChange }: NavbarProps) => {
+  const navigate = useNavigate();
+
   const [showApps, setShowApps] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [searchValue, setSearchValue] = useState("");
 
-  const initials = userName.split(" ").filter(Boolean).map((name) => name[0]).join("")
+  const initials = userName
+    .split(" ")
+    .filter(Boolean)
+    .map((name) => name[0])
+    .join("")
     .slice(0, 2)
     .toUpperCase();
 
+  const handleLogout = () => {
+    logoutUser();
+    setShowProfile(false);
+    navigate("/login");
+  };
+
   return (
     <header className="navbar">
-      {/* Application Name */}
       <div className="navbar-brand">
         <span>Acting Office</span>
       </div>
 
-      {/* Navbar Actions */}
       <div className="navbar-actions">
-        {/* Search */}
         <div className="navbar-search">
           <Input
             placeholder="Search..."
@@ -70,7 +82,6 @@ const Navbar = ({ userName, onAppChange }: NavbarProps) => {
           )}
         </div>
 
-        {/* User Profile */}
         <div className="navbar-menu-wrapper">
           <button
             className="profile-button"
@@ -78,7 +89,7 @@ const Navbar = ({ userName, onAppChange }: NavbarProps) => {
               setShowProfile(!showProfile);
               setShowApps(false);
             }}
-            aria-label="User profile"
+            aria-label="User Profile"
           >
             <span className="profile-initials">{initials}</span>
             <ChevronDownRegular className="profile-chevron" />
@@ -88,6 +99,10 @@ const Navbar = ({ userName, onAppChange }: NavbarProps) => {
             <div className="navbar-dropdown profile-dropdown">
               <p className="profile-name">{userName}</p>
               <p className="profile-role">Acting Office User</p>
+
+              <button onClick={handleLogout}>
+                Logout
+              </button>
             </div>
           )}
         </div>

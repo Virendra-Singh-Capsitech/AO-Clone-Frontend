@@ -1,3 +1,4 @@
+
 /* =========================================
    CLIENTS PAGE
 ========================================= */
@@ -96,19 +97,15 @@
   justify-content: space-between;
   gap: 16px;
   padding: 10px 0;
-  margin: 0;
   box-sizing: border-box;
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid #eee;
 }
-
-/* LEFT SIDE: ADD BUSINESS + REFRESH */
 
 .business-toolbar-left {
   display: flex;
   flex: 1;
   min-width: 0;
   align-items: center;
-  justify-content: flex-start;
   gap: 8px;
 }
 
@@ -127,7 +124,9 @@
   color: #0866e8;
 }
 
-/* RIGHT SIDE: SEARCH + STATUS */
+/* =========================================
+   SEARCH AND FILTERS
+========================================= */
 
 .business-filters {
   display: flex;
@@ -142,16 +141,72 @@
   min-width: 160px;
 }
 
-.business-status-filter {
+.business-status-filter,
+.business-type-filter {
   width: 145px;
   min-width: 130px;
 }
 
-.business-filters .fui-Input,
-.business-filters .fui-Dropdown {
-  min-height: 32px;
-  border-radius: 4px;
+/* =========================================
+   DETAILS LIST
+========================================= */
+
+.business-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+}
+
+.business-table-wrapper .ms-DetailsList {
+  min-width: 950px;
+}
+
+.business-table-wrapper .ms-DetailsHeader {
+  background: #f5f5f5;
+}
+
+.business-table-wrapper .ms-DetailsHeader-cell {
+  color: #0754bc;
   font-size: 12px;
+  font-weight: 600;
+}
+
+.business-table-wrapper .ms-DetailsRow {
+  border-bottom: 1px solid #eaeaea;
+}
+
+.business-table-wrapper .ms-DetailsRow:hover {
+  background: #f6f9ff;
+}
+
+.business-table-wrapper .ms-DetailsRow-cell {
+  font-size: 12px;
+  color: #444;
+}
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.business-status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.business-status.active {
+  color: #107c10;
+  background-color: #dff6dd;
+}
+
+.business-status.inactive {
+  color: #a4262c;
+  background-color: #fde7e9;
 }
 
 /* =========================================
@@ -181,94 +236,6 @@
 }
 
 /* =========================================
-   BUSINESS TABLE
-========================================= */
-
-.business-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  background: #fff;
-}
-
-.business-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-.business-table th {
-  padding: 10px 12px;
-  background: #f5f5f5;
-  color: #0754bc;
-  font-size: 12px;
-  font-weight: 600;
-  border-bottom: 1px solid #dedede;
-}
-
-.business-table td {
-  padding: 10px 12px;
-  color: #444;
-  font-size: 12px;
-  border-bottom: 1px solid #eaeaea;
-  vertical-align: middle;
-}
-
-.business-table tbody tr:hover {
-  background: #f6f9ff;
-}
-
-.business-table tbody tr:last-child td {
-  border-bottom: 1px solid #dedede;
-}
-
-/* =========================================
-   BUSINESS NAME LINK
-========================================= */
-
-.business-name-link {
-  color: #0866e8;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.business-name-link:hover {
-  color: #004eaa;
-  text-decoration: underline;
-}
-
-.business-name-link:focus-visible {
-  outline: 2px solid #0866e8;
-  outline-offset: 3px;
-}
-
-/* =========================================
-   STATUS BADGES
-========================================= */
-
-.business-status {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.business-status.active {
-  color: #107c10;
-  background-color: #dff6dd;
-}
-
-.business-status.inactive {
-  color: #a4262c;
-  background-color: #fde7e9;
-}
-
-/* =========================================
    PAGINATION
 ========================================= */
 
@@ -279,12 +246,12 @@
   flex-wrap: wrap;
   gap: 15px;
   padding: 12px 0;
-  margin-top: 0 !important;
+  margin-top: 0;
 }
 
 .pagination-info {
   color: #666;
-  font-size: 12px !important;
+  font-size: 12px;
 }
 
 .pagination-buttons {
@@ -311,7 +278,7 @@
 }
 
 /* =========================================
-   RIGHT SIDE BUSINESS DRAWER
+   BUSINESS DRAWER
 ========================================= */
 
 .business-drawer {
@@ -375,67 +342,11 @@
   font-size: 14px;
 }
 
-.contact-toggle-icon {
-  font-size: 20px !important;
-  font-weight: 400;
-  line-height: 1;
-}
-
 .contact-section-body {
   display: flex;
   flex-direction: column;
   gap: 15px;
   padding: 15px;
-}
-
-/* =========================================
-   CONTACT OPTIONS
-========================================= */
-
-.contact-mode {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 15px;
-}
-
-.contact-mode label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.existing-contacts {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.existing-contact-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid #eeeeee;
-  border-radius: 5px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.existing-contact-item input {
-  margin-top: 3px;
-}
-
-.existing-contact-item span {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.existing-contact-item small {
-  color: #777;
-  font-size: 11px;
 }
 
 /* =========================================
@@ -448,11 +359,201 @@
   gap: 10px;
   margin-top: 10px;
   padding-top: 15px;
-  border-top: 1px solid #eeeeee;
+  border-top: 1px solid #eee;
 }
 
 /* =========================================
-   TABLET RESPONSIVE
+   CLIENT PROFILE
+========================================= */
+
+.client-profile {
+  min-height: 100vh;
+  padding: 22px;
+  background: #fff;
+  color: #242424;
+}
+
+.profile-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 13px;
+  color: #777;
+}
+
+.profile-breadcrumb button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #555;
+}
+
+.profile-breadcrumb strong {
+  color: #242424;
+}
+
+/* =========================================
+   PROFILE HEADER
+========================================= */
+
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.profile-company {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.profile-avatar {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #e9effa;
+  color: #315b9b;
+  font-size: 25px;
+  font-weight: 600;
+}
+
+.profile-company h2 {
+  margin: 0 0 9px;
+  font-size: 20px;
+}
+
+.profile-badges {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+  color: #555;
+}
+
+.profile-badges span {
+  padding: 5px 9px;
+  background: #f2f2f2;
+  border-radius: 4px;
+}
+
+.profile-settings {
+  border: none;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* =========================================
+   PROFILE ACTIONS
+========================================= */
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.profile-actions button {
+  min-width: 65px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 6px;
+  border: 1px solid #e5e5e5;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.profile-actions button span {
+  font-size: 20px;
+}
+
+.profile-actions button small {
+  font-size: 10px;
+  color: #666;
+}
+
+/* =========================================
+   PROFILE TABS
+========================================= */
+
+.profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #ddd;
+}
+
+.profile-tabs button {
+  padding: 13px 15px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #666;
+  font-size: 13px;
+}
+
+.profile-tabs button.active {
+  color: #2458a6;
+  border-bottom: 2px solid #2458a6;
+  font-weight: 600;
+}
+
+/* =========================================
+   PROFILE SECTIONS
+========================================= */
+
+.profile-section {
+  padding: 22px;
+  margin-bottom: 22px;
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+}
+
+.profile-section h3 {
+  margin: 0 0 22px;
+  font-size: 16px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.profile-grid label,
+.profile-notes label {
+  display: block;
+  margin-bottom: 7px;
+  color: #666;
+  font-size: 12px;
+}
+
+.profile-notes {
+  margin-top: 22px;
+}
+
+.profile-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 25px;
+}
+
+/* =========================================
+   RESPONSIVE LAYOUT
 ========================================= */
 
 @media (max-width: 900px) {
@@ -469,15 +570,13 @@
     justify-content: flex-end;
     flex-wrap: wrap;
   }
-
-  .business-table {
-    min-width: 900px;
-  }
 }
 
-/* =========================================
-   MOBILE RESPONSIVE
-========================================= */
+@media (max-width: 850px) {
+  .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 600px) {
   .clients-page {
@@ -522,7 +621,8 @@
   }
 
   .business-search,
-  .business-status-filter {
+  .business-status-filter,
+  .business-type-filter {
     width: 100%;
     min-width: 0;
   }
@@ -542,187 +642,6 @@
 
   .form-actions {
     flex-wrap: wrap;
-  }
-}
-
-/* // Client layout page css */
-
-
-/* CLIENT PROFILE */
-
-.client-profile {
-  padding: 22px;
-  background: #fff;
-  min-height: 100vh;
-  color: #242424;
-}
-
-.profile-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 22px;
-  font-size: 13px;
-  color: #777;
-}
-
-.profile-breadcrumb button {
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: #555;
-}
-
-.profile-breadcrumb strong {
-  color: #242424;
-}
-
-.profile-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  border: 1px solid #e5e5e5;
-  border-radius: 8px;
-}
-
-.profile-company {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.profile-avatar {
-  width: 58px;
-  height: 58px;
-  border-radius: 10px;
-  background: #e9effa;
-  color: #315b9b;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 25px;
-  font-weight: 600;
-}
-
-.profile-company h2 {
-  margin: 0 0 9px;
-  font-size: 20px;
-}
-
-.profile-badges {
-  display: flex;
-  gap: 10px;
-  font-size: 12px;
-  color: #555;
-}
-
-.profile-badges span {
-  padding: 5px 9px;
-  background: #f2f2f2;
-  border-radius: 4px;
-}
-
-.profile-settings {
-  border: none;
-  background: transparent;
-  font-size: 22px;
-  cursor: pointer;
-}
-
-.profile-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 18px 0;
-  border-bottom: 1px solid #eee;
-}
-
-.profile-actions button {
-  min-width: 65px;
-  border: 1px solid #e5e5e5;
-  background: #fff;
-  border-radius: 7px;
-  padding: 9px 6px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-
-.profile-actions button span {
-  font-size: 20px;
-}
-
-.profile-actions button small {
-  font-size: 10px;
-  color: #666;
-}
-
-.profile-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  border-bottom: 1px solid #ddd;
-  margin-bottom: 24px;
-}
-
-.profile-tabs button {
-  padding: 13px 15px;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: #666;
-  font-size: 13px;
-}
-
-.profile-tabs button.active {
-  color: #2458a6;
-  border-bottom: 2px solid #2458a6;
-  font-weight: 600;
-}
-
-.profile-section {
- padding: 22px;
-  background: #F5F5F5;
-  border: 1px solid #E5E5E5;
-  border-radius: 8px;
-  margin-bottom: 22px;
-}
-
-.profile-section h3 {
-  font-size: 16px;
-  margin: 0 0 22px;
-}
-
-.profile-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.profile-grid label,
-.profile-notes label {
-  display: block;
-  font-size: 12px;
-  color: #666;
-  margin-bottom: 7px;
-}
-
-.profile-notes {
-  margin-top: 22px;
-}
-
-.profile-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 25px;
-}
-
-@media (max-width: 850px) {
-  .profile-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

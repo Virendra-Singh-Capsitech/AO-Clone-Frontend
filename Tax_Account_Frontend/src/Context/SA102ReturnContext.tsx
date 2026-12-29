@@ -17,7 +17,7 @@ import {
   type SA102FormData,
 } from "../Services/AuthService";
 
-// ================= TYPES =================
+//  TYPES 
 
 interface SA102ReturnContextType {
   clientId: string;
@@ -55,13 +55,13 @@ interface SA102ReturnContextProviderProps {
   children: ReactNode;
 }
 
-// ================= CONTEXT =================
+//  CONTEXT 
 
 const SA102ReturnContext = createContext<
   SA102ReturnContextType | undefined
 >(undefined);
 
-// ================= PROVIDER =================
+// PROVIDER 
 
 export const SA102ReturnContextProvider = ({
   clientId,
@@ -82,7 +82,7 @@ export const SA102ReturnContextProvider = ({
   // Prevent outdated employer requests from replacing newer selections.
   const selectionRequestRef = useRef(0);
 
-  // ================= LOAD EMPLOYERS =================
+  //  LOAD EMPLOYERS 
 
   const loadEmployers = useCallback(async () => {
     setIsLoading(true);
@@ -102,13 +102,13 @@ export const SA102ReturnContextProvider = ({
     }
   }, [clientId, returnId]);
 
-  // ================= INITIAL LOAD =================
+  // INITIAL LOAD 
 
   useEffect(() => {
     void loadEmployers();
   }, [loadEmployers]);
 
-  // ================= ADD EMPLOYER =================
+  //  ADD EMPLOYER 
 
   const addEmployer = useCallback(
     async (name: string, description: string) => {
@@ -149,8 +149,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId]
   );
 
-  // ================= SELECT EMPLOYER =================
-
+  //  SELECT EMPLOYER 
   const selectEmployer = useCallback(
     async (formId: number) => {
       const requestId = ++selectionRequestRef.current;
@@ -190,7 +189,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId]
   );
 
-  // ================= DELETE EMPLOYER =================
+  // DELETE EMPLOYER 
 
   const deleteEmployer = useCallback(
     async (formId: number) => {
@@ -215,7 +214,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId, selectedFormId]
   );
 
-  // ================= GET FIELD VALUE =================
+  //  GET FIELD VALUE 
 
   const getValue = useCallback(
     (fieldName: keyof SA102FormData) => {
@@ -224,7 +223,7 @@ export const SA102ReturnContextProvider = ({
     [sa102Return]
   );
 
-  // ================= UPDATE FIELD VALUE =================
+  //  UPDATE FIELD VALUE
 
   const setValue = useCallback(
     async (
@@ -262,7 +261,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId, sa102Return, selectedFormId]
   );
 
-  // ================= REFRESH SA102 DATA =================
+  // REFRESH SA102 DATA 
 
   const refreshSA102Async = useCallback(async () => {
     if (selectedFormId === null) {
@@ -279,7 +278,7 @@ export const SA102ReturnContextProvider = ({
     });
   }, [refreshSA102Async]);
 
-  // ================= CONTEXT PROVIDER =================
+  //  CONTEXT PROVIDER 
 
   return (
     <SA102ReturnContext.Provider
@@ -304,7 +303,7 @@ export const SA102ReturnContextProvider = ({
   );
 };
 
-// ================= CUSTOM HOOK =================
+// CUSTOM HOOK
 
 export const useSA102ReturnContext = () => {
   const context = useContext(SA102ReturnContext);

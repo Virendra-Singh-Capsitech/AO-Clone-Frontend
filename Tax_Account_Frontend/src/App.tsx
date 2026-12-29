@@ -276,7 +276,6 @@ const App = () => {
 
             {/* NEW CLIENT TAX RETURNS ROUTE */}
             <Route
-              path="/Dashboard/Clients/business/:clientId/tax-returns"
               element={<Dashboard />}
             />
 

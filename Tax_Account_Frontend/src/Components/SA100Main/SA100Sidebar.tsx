@@ -609,7 +609,7 @@ const SA100Sidebar = ({
 
   return (
     <div className={styles.sidebar}>
-      {/* ================= TAX YEAR HEADER ================= */}
+      {/* TAX YEAR HEADER  */}
 
       <div className={styles.taxYearHeader}>
         <span>
@@ -625,7 +625,7 @@ const SA100Sidebar = ({
         />
       </div>
 
-      {/* ================= SA100 MAIN FORM ================= */}
+      {/*SA100 MAIN FORM */}
 
       <Accordion
         collapsible
@@ -654,7 +654,7 @@ const SA100Sidebar = ({
         </AccordionItem>
       </Accordion>
 
-      {/* ================= SELECTED SUPPLEMENTARY FORMS ================= */}
+      {/* SELECTED SUPPLEMENTARY FORMS  */}
 
       {availableForms
         .filter(
