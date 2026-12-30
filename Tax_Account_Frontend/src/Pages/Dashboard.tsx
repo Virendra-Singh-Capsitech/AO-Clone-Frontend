@@ -1,5 +1,6 @@
-
+import { Fragment } from "react";
 import { useLocation, useNavigate, useParams, Outlet } from "react-router-dom";
+
 import {
   Breadcrumb,
   BreadcrumbButton,
@@ -13,7 +14,7 @@ import Navbar from "../Components/Dashboard/Navbar";
 import Sidebar from "../Components/Dashboard/Sidebar";
 import Clients from "./Clients";
 
-import { getLoggedInUser } from "../Services/AuthService";
+import { getLoggedInUser } from "../Services/SA100/AuthService";
 import "../styles/Dashboard.css";
 
 const ROUTES: Record<string, string> = {
@@ -36,8 +37,12 @@ const Dashboard = () => {
 
   // Identify the current page
   const isDashboardPage = currentPath === "/dashboard";
-  const isTaxAccountPage = currentPath === "/dashboard/taxandaccount";
-  const isBusinessClientsPage = currentPath === "/dashboard/businessclients";
+
+  const isTaxAccountPage =
+    currentPath === "/dashboard/taxandaccount";
+
+  const isBusinessClientsPage =
+    currentPath === "/dashboard/businessclients";
 
   const isClientTaxReturnsPage =
     currentPath.startsWith("/dashboard/clients/business/") &&
@@ -53,20 +58,26 @@ const Dashboard = () => {
     currentPath.startsWith("/dashboard/taxandaccount/") &&
     Boolean(businessId);
 
-  const isExistingTaxReturnsPage = isTaxAccountClientFlow && !returnId;
+  const isExistingTaxReturnsPage =
+    isTaxAccountClientFlow && !returnId;
 
   // Get the logged-in user's details
   const user = getLoggedInUser();
+
   const userName = user?.fullName || "User";
+
   const role = user?.role || "";
 
   // Check user access
-  const hasClientAccess = role === "Admin" || role === "Client";
+  const hasClientAccess =
+    role === "Admin" || role === "Client";
 
   // Set the active sidebar item
   const activeItem = isTaxAccountClientFlow
     ? "Tax Returns (Active)"
-    : isBusinessClientsPage || isClientProfilePage || isClientTaxReturnsPage
+    : isBusinessClientsPage ||
+        isClientProfilePage ||
+        isClientTaxReturnsPage
       ? "Clients"
       : "Dashboard";
 
@@ -105,9 +116,17 @@ const Dashboard = () => {
 
   // Handle app switching
   const handleAppChange = (app: string) => {
-    if (app === "Tax & Account" || app === "Tax & Accounts") {
-      if (clientId && (isClientProfilePage || isClientTaxReturnsPage)) {
-        navigate(`/Dashboard/Clients/business/${clientId}/tax-returns`);
+    if (
+      app === "Tax & Account" ||
+      app === "Tax & Accounts"
+    ) {
+      if (
+        clientId &&
+        (isClientProfilePage || isClientTaxReturnsPage)
+      ) {
+        navigate(
+          `/Dashboard/Clients/business/${clientId}/tax-returns`
+        );
         return;
       }
 
@@ -128,26 +147,49 @@ const Dashboard = () => {
     ];
 
     if (isClientTaxReturnsPage) {
-      items.push({ label: "Clients", path: ROUTES.Clients });
+      items.push({
+        label: "Clients",
+        path: ROUTES.Clients,
+      });
+
       items.push({
         label: "Client Profile",
         path: `/Dashboard/Clients/business/${clientId}`,
       });
-      items.push({ label: "Tax Returns", path: pathname });
-    } else if (isBusinessClientsPage || isClientProfilePage) {
-      items.push({ label: "Clients", path: ROUTES.Clients });
+
+      items.push({
+        label: "Tax Returns",
+        path: pathname,
+      });
+    } else if (
+      isBusinessClientsPage ||
+      isClientProfilePage
+    ) {
+      items.push({
+        label: "Clients",
+        path: ROUTES.Clients,
+      });
 
       if (isClientProfilePage) {
-        items.push({ label: "Client Profile", path: pathname });
+        items.push({
+          label: "Client Profile",
+          path: pathname,
+        });
       }
-    } else if (isTaxAccountPage || isTaxAccountClientFlow) {
+    } else if (
+      isTaxAccountPage ||
+      isTaxAccountClientFlow
+    ) {
       items.push({
         label: "Tax & Accounts",
         path: ROUTES["Tax & Account"],
       });
 
       if (isTaxAccountClientFlow) {
-        items.push({ label: "Tax Returns", path: pathname });
+        items.push({
+          label: "Tax Returns",
+          path: pathname,
+        });
       }
     }
 
@@ -159,7 +201,10 @@ const Dashboard = () => {
   // Render the dashboard layout
   return (
     <div className="dashboard-layout">
-      <Navbar userName={userName} onAppChange={handleAppChange} />
+      <Navbar
+        userName={userName}
+        onAppChange={handleAppChange}
+      />
 
       <div className="dashboard-body">
         <Sidebar
@@ -170,20 +215,31 @@ const Dashboard = () => {
         />
 
         <main className="dashboard-content">
+
+          {/* Updated Breadcrumb */}
           <Breadcrumb aria-label="Breadcrumb navigation">
             {breadcrumbItems.map((item, index) => {
-              const isLast = index === breadcrumbItems.length - 1;
+              const isLast =
+                index === breadcrumbItems.length - 1;
 
               return (
-                <BreadcrumbItem key={`${item.path}-${index}`}>
+                <Fragment key={`${item.path}-${index}`}>
+
+                  {/* Divider is outside BreadcrumbItem */}
                   {index > 0 && <BreadcrumbDivider />}
-                  <BreadcrumbButton
-                    current={isLast}
-                    onClick={() => !isLast && navigate(item.path)}
-                  >
-                    {item.label}
-                  </BreadcrumbButton>
-                </BreadcrumbItem>
+
+                  <BreadcrumbItem>
+                    <BreadcrumbButton
+                      current={isLast}
+                      onClick={() =>
+                        !isLast && navigate(item.path)
+                      }
+                    >
+                      {item.label}
+                    </BreadcrumbButton>
+                  </BreadcrumbItem>
+
+                </Fragment>
               );
             })}
           </Breadcrumb>
@@ -206,6 +262,7 @@ const Dashboard = () => {
           ) : (
             <h2>Welcome, {userName}</h2>
           )}
+
         </main>
       </div>
     </div>

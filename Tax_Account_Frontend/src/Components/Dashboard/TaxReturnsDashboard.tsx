@@ -1,29 +1,36 @@
-
 import { useCallback, useEffect, useReducer, useState } from "react";
 import type { CSSProperties } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
 import {
+  DetailsList,
+  SelectionMode,
+  SearchBox,
+  ComboBox,
+  Link,
   Dialog,
-  DialogSurface,
-  DialogBody,
-  DialogTitle,
-  DialogActions,
+  DialogType,
+  DialogFooter,
+  TextField,
+  Checkbox,
+  PrimaryButton,
+  DefaultButton,
+  Stack,
+  type IColumn,
+  type IComboBoxOption,
+} from "@fluentui/react";
+import {
   Button,
   Input,
-  Checkbox,
-  Dropdown,
-  Option,
   Spinner,
+  Card,
+  CardHeader,
+  Text,
 } from "@fluentui/react-components";
-
 import {
   AddRegular,
-  SearchRegular,
   EditRegular,
   DeleteRegular,
 } from "@fluentui/react-icons";
-
 import {
   createTaxReturn,
   getTaxReturnsByClientId,
@@ -31,9 +38,9 @@ import {
   deleteTaxReturn,
   type CreateTaxReturnRequest,
   type TaxReturnItem,
-} from "../../Services/AuthService";
+} from "../../Services/SA100/AuthService";
 
-// TYPES
+// Types
 type TaxReturnForm = {
   taxYear: string;
   refNo: string;
@@ -45,17 +52,6 @@ type TaxReturnForm = {
   isSA105: boolean;
 };
 
-type BusinessClient = {
-  id: string;
-  businessName: string;
-  businessType: string;
-  firstName: string;
-  lastName: string;
-  contactPerson: string;
-  contactNumber: string;
-  email: string;
-};
-
 type TaxpayerForm = {
   firstName: string;
   lastName: string;
@@ -64,21 +60,18 @@ type TaxpayerForm = {
   contactPerson: string;
 };
 
-type FormAction =
-  | {
-      type: "UPDATE";
-      field: keyof TaxReturnForm;
-      value: string | boolean;
-    }
-  | {
-      type: "SET_YEAR";
-      year: string;
-    }
-  | {
-      type: "RESET";
-    };
+type BusinessClient = TaxpayerForm & {
+  id: string;
+  businessName: string;
+  businessType: string;
+};
 
-// INITIAL FORM
+type FormAction =
+  | { type: "UPDATE"; field: keyof TaxReturnForm; value: string | boolean }
+  | { type: "SET_YEAR"; year: string }
+  | { type: "RESET" };
+
+// Initial values
 const initialForm: TaxReturnForm = {
   taxYear: "",
   refNo: "",
@@ -90,14 +83,45 @@ const initialForm: TaxReturnForm = {
   isSA105: false,
 };
 
-// REDUCER
+const initialTaxpayerForm: TaxpayerForm = {
+  firstName: "",
+  lastName: "",
+  contactNumber: "",
+  email: "",
+  contactPerson: "",
+};
+
+const statusOptions: IComboBoxOption[] = [
+  { key: "Active", text: "Active" },
+  { key: "Inactive", text: "Inactive" },
+];
+
+const taxYearOptions: IComboBoxOption[] = [
+  { key: "2026-27", text: "2026-27" },
+  { key: "2025-26", text: "2025-26" },
+  { key: "2024-25", text: "2024-25" },
+];
+
+const taxpayerFields: { field: keyof TaxpayerForm; label: string }[] = [
+  { field: "firstName", label: "First Name" },
+  { field: "lastName", label: "Last Name" },
+  { field: "contactNumber", label: "Phone" },
+  { field: "email", label: "Email" },
+  { field: "contactPerson", label: "Contact Person" },
+];
+
+const incomeSources: { field: keyof TaxReturnForm; label: string }[] = [
+  { field: "isSA102", label: "Employment (SA102)" },
+  { field: "isSA103S", label: "Self Employment (SA103)" },
+  { field: "isSA104", label: "Partnership (SA104)" },
+  { field: "isSA105", label: "UK Property (SA105)" },
+];
+
+// Form reducer
 function formReducer(state: TaxReturnForm, action: FormAction): TaxReturnForm {
   switch (action.type) {
     case "UPDATE":
-      return {
-        ...state,
-        [action.field]: action.value,
-      };
+      return { ...state, [action.field]: action.value };
 
     case "SET_YEAR":
       return {
@@ -116,63 +140,49 @@ function formReducer(state: TaxReturnForm, action: FormAction): TaxReturnForm {
   }
 }
 
-// HELPERS
+// Helper functions
 const formatTaxYear = (yearId: number): string => {
-  if (!Number.isInteger(yearId)) {
-    return "-";
-  }
+  if (!Number.isInteger(yearId)) return "-";
 
   const endYear = yearId < 100 ? 2000 + yearId : yearId;
 
   return `${endYear - 1}-${String(endYear % 100).padStart(2, "0")}`;
 };
 
-const getFullName = (firstName: string, lastName: string): string => {
-  return [firstName, lastName].filter(Boolean).join(" ").trim();
-};
+const getFullName = (firstName: string, lastName: string) =>
+  [firstName, lastName].filter(Boolean).join(" ").trim();
 
-const getTaxReturnStatus = (status?: string): string => {
-  return status?.toLowerCase() === "inactive" ? "Inactive" : "Active";
-};
+const getTaxReturnStatus = (status?: string) =>
+  status?.toLowerCase() === "inactive" ? "Inactive" : "Active";
 
-// COMPONENT
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
 export default function TaxReturnsDashboard() {
   const navigate = useNavigate();
   const { businessId } = useParams<{ businessId: string }>();
 
-  // TOOLBAR
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Active");
-
-  // TAX RETURN DIALOG
-  const [isAddTaxReturnOpen, setIsAddTaxReturnOpen] = useState(false);
-  const [form, dispatch] = useReducer(formReducer, initialForm);
-
-  // TAX RETURNS
   const [taxReturns, setTaxReturns] = useState<TaxReturnItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState("");
   const [listError, setListError] = useState("");
 
-  // TAXPAYER INFORMATION
+  const [isAddTaxReturnOpen, setIsAddTaxReturnOpen] = useState(false);
+  const [form, dispatch] = useReducer(formReducer, initialForm);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
   const [client, setClient] = useState<BusinessClient | null>(null);
   const [isClientLoading, setIsClientLoading] = useState(true);
   const [clientError, setClientError] = useState("");
-
   const [isEditingTaxpayer, setIsEditingTaxpayer] = useState(false);
   const [isUpdatingClient, setIsUpdatingClient] = useState(false);
   const [editError, setEditError] = useState("");
+  const [taxpayerForm, setTaxpayerForm] =
+    useState<TaxpayerForm>(initialTaxpayerForm);
 
-  const [taxpayerForm, setTaxpayerForm] = useState<TaxpayerForm>({
-    firstName: "",
-    lastName: "",
-    contactNumber: "",
-    email: "",
-    contactPerson: "",
-  });
-
-  // LOAD TAX RETURNS
+  // Load tax returns
   const loadTaxReturns = useCallback(async () => {
     if (!businessId) {
       setTaxReturns([]);
@@ -187,19 +197,15 @@ export default function TaxReturnsDashboard() {
 
       const data = await getTaxReturnsByClientId(businessId);
       setTaxReturns(data);
-    } catch (err) {
-      console.error("Failed to load tax returns:", err);
+    } catch (error) {
       setTaxReturns([]);
-
-      setListError(
-        err instanceof Error ? err.message : "Failed to load tax returns."
-      );
+      setListError(getErrorMessage(error, "Failed to load tax returns."));
     } finally {
       setIsLoading(false);
     }
   }, [businessId]);
 
-  // LOAD CLIENT
+  // Load taxpayer information
   const loadClient = useCallback(async () => {
     if (!businessId) {
       setClient(null);
@@ -221,7 +227,9 @@ export default function TaxReturnsDashboard() {
           ? response.data
           : [];
 
-      const selectedClient = businesses.find((item) => item.id === businessId);
+      const selectedClient = businesses.find(
+        (item) => item.id === businessId
+      );
 
       if (!selectedClient) {
         setClientError("Selected client information was not found.");
@@ -229,40 +237,51 @@ export default function TaxReturnsDashboard() {
       }
 
       setClient(selectedClient);
-    } catch (err) {
-      console.error("Failed to load client information:", err);
-
+    } catch (error) {
       setClientError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load client information."
+        getErrorMessage(error, "Failed to load client information.")
       );
     } finally {
       setIsClientLoading(false);
     }
   }, [businessId]);
 
-  // INITIAL LOAD
   useEffect(() => {
     void loadTaxReturns();
     void loadClient();
   }, [loadTaxReturns, loadClient]);
 
-  // UPDATE TAX FORM
-  const updateField = (field: keyof TaxReturnForm, value: string | boolean) => {
-    dispatch({
-      type: "UPDATE",
-      field,
-      value,
-    });
+  const updateField = (
+    field: keyof TaxReturnForm,
+    value: string | boolean
+  ) => dispatch({ type: "UPDATE", field, value });
+
+  const updateTaxpayerField = (
+    field: keyof TaxpayerForm,
+    value: string
+  ) => setTaxpayerForm((previous) => ({
+    ...previous,
+    [field]: value,
+  }));
+
+  // Navigate to tax return
+  const openTaxReturn = (returnId: string) => {
+    if (!businessId || !returnId) {
+      setListError("Return ID or Business ID is missing.");
+      return;
+    }
+
+    navigate(
+      `/Dashboard/TaxandAccount/${encodeURIComponent(businessId)}/return/${encodeURIComponent(returnId)}/sa100`
+    );
   };
 
-  // CREATE TAX RETURN
+  // Create tax return
   const handleSave = async () => {
     if (isSaving) return;
 
     if (!businessId) {
-      setError("Business ID is missing. Please select a business.");
+      setError("Business ID is missing.");
       return;
     }
 
@@ -272,13 +291,12 @@ export default function TaxReturnsDashboard() {
     }
 
     const yearId = Number(form.taxYear.split("-")[1]);
+    const refNo = Number(form.refNo.trim());
 
     if (!Number.isInteger(yearId)) {
       setError("Invalid tax year.");
       return;
     }
-
-    const refNo = Number(form.refNo.trim());
 
     if (!form.refNo.trim() || !Number.isSafeInteger(refNo) || refNo <= 0) {
       setError("Please enter a valid Ref. No.");
@@ -291,7 +309,6 @@ export default function TaxReturnsDashboard() {
       description: form.description.trim(),
       status: "Active",
       isSA102: form.isSA102,
-      isSA103S: form.isSA103S,
     };
 
     try {
@@ -299,7 +316,6 @@ export default function TaxReturnsDashboard() {
       setError("");
 
       const result = await createTaxReturn(businessId, values);
-
       const returnId =
         result.data?.id ?? result.data?._id ?? result.id ?? result._id;
 
@@ -309,25 +325,19 @@ export default function TaxReturnsDashboard() {
       setIsAddTaxReturnOpen(false);
 
       if (!returnId) {
-        setListError(
-          "Tax Return saved, but Return ID was not received. Open it from the list."
-        );
+        setListError("Tax return saved, but Return ID was not received.");
         return;
       }
 
-      navigate(
-        `/Dashboard/TaxandAccount/${encodeURIComponent(businessId)}/return/${encodeURIComponent(String(returnId))}/sa100`
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create tax return."
-      );
+      openTaxReturn(String(returnId));
+    } catch (error) {
+      setError(getErrorMessage(error, "Failed to create tax return."));
     } finally {
       setIsSaving(false);
     }
   };
 
-  // CANCEL TAX RETURN
+  // Close tax return popup
   const handleCancel = () => {
     if (isSaving) return;
 
@@ -336,49 +346,27 @@ export default function TaxReturnsDashboard() {
     setIsAddTaxReturnOpen(false);
   };
 
-  // EDIT TAX RETURN
-  const handleEdit = (item: TaxReturnItem) => {
-    const returnId = item.id;
-
-    if (!returnId || !businessId) {
-      setListError("Return ID or Business ID is missing.");
-      return;
-    }
-
-    navigate(
-      `/Dashboard/TaxandAccount/${encodeURIComponent(businessId)}/return/${encodeURIComponent(String(returnId))}/sa100`
-    );
-  };
-
-  // DELETE TAX RETURN
+  // Delete tax return
   const handleDelete = async (returnId: string) => {
     if (!businessId || !returnId) {
       setListError("Business ID or Return ID is missing.");
       return;
     }
 
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this tax return?"
-    );
-
-    if (!confirmed) return;
+    if (!window.confirm("Are you sure you want to delete this tax return?")) {
+      return;
+    }
 
     try {
       setListError("");
-
       await deleteTaxReturn(businessId, returnId);
-
       await loadTaxReturns();
-    } catch (err) {
-      console.error("Delete Tax Return Error:", err);
-
-      setListError(
-        err instanceof Error ? err.message : "Failed to delete tax return."
-      );
+    } catch (error) {
+      setListError(getErrorMessage(error, "Failed to delete tax return."));
     }
   };
 
-  // OPEN TAXPAYER EDIT
+  // Edit taxpayer information
   const handleOpenTaxpayerEdit = () => {
     if (!client) return;
 
@@ -394,7 +382,6 @@ export default function TaxReturnsDashboard() {
     setIsEditingTaxpayer(true);
   };
 
-  // CANCEL TAXPAYER EDIT
   const handleCancelTaxpayerEdit = () => {
     if (isUpdatingClient) return;
 
@@ -402,15 +389,7 @@ export default function TaxReturnsDashboard() {
     setEditError("");
   };
 
-  // UPDATE TAXPAYER FIELD
-  const updateTaxpayerField = (field: keyof TaxpayerForm, value: string) => {
-    setTaxpayerForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
-
-  // SAVE TAXPAYER
+  // Update taxpayer information
   const handleUpdateTaxpayer = async () => {
     if (!client || isUpdatingClient) return;
 
@@ -437,82 +416,163 @@ export default function TaxReturnsDashboard() {
       setIsUpdatingClient(true);
       setEditError("");
 
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error("Authentication token is missing. Please login again.");
+      }
+
       const response = await fetch(
-        "http://localhost:5042/api/ClientControllers/update",
+        "http://localhost:5159/api/Client/update",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(updatedClient),
         }
       );
 
+      const data = await response.json().catch(() => null);
+
       if (!response.ok) {
-        const responseText = await response.text();
-        let message = "Failed to update taxpayer information.";
+        const validationErrors = data?.errors
+          ? Object.values(data.errors).flat().join(" ")
+          : "";
 
-        try {
-          const data = JSON.parse(responseText);
-          message = data.message || message;
-        } catch {
-          // Keep the default error message.
-        }
-
-        throw new Error(message);
+        throw new Error(
+          data?.message ||
+          validationErrors ||
+          data?.title ||
+          `Failed to update taxpayer information (${response.status}).`
+        );
       }
 
-      setClient(updatedClient);
+      if (!data?.client) {
+        throw new Error("Updated client information was not returned.");
+      }
+
+      setClient(data.client);
       setIsEditingTaxpayer(false);
-      setEditError("");
-    } catch (err) {
+    } catch (error) {
       setEditError(
-        err instanceof Error
-          ? err.message
-          : "Failed to update taxpayer information."
+        getErrorMessage(error, "Failed to update taxpayer information.")
       );
     } finally {
       setIsUpdatingClient(false);
     }
   };
 
-  // SEARCH AND STATUS FILTER
+  // Search and filter tax returns
   const filteredTaxReturns = taxReturns.filter((item) => {
     const searchValue = search.trim().toLowerCase();
-    const refNo = String(item.refNo ?? "");
-    const taxYear = formatTaxYear(item.yearId);
-    const description = (item.description ?? "").toLowerCase();
-    const itemStatus = getTaxReturnStatus(item.status);
 
-    const matchesSearch =
-      refNo.toLowerCase().includes(searchValue) ||
-      taxYear.toLowerCase().includes(searchValue) ||
-      description.includes(searchValue);
+    const matchesSearch = [
+      String(item.refNo ?? ""),
+      formatTaxYear(item.yearId),
+      item.description ?? "",
+    ].some((value) => value.toLowerCase().includes(searchValue));
 
-    const matchesStatus = itemStatus.toLowerCase() === status.toLowerCase();
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch && getTaxReturnStatus(item.status) === status;
   });
 
-  // UI
+  // DetailsList columns
+  const columns: IColumn[] = [
+    {
+      key: "refNo",
+      name: "Ref. No.",
+      fieldName: "refNo",
+      minWidth: 90,
+      maxWidth: 110,
+      isResizable: true,
+      onRender: (item: TaxReturnItem) => (
+        <Link onClick={() => openTaxReturn(item.id)}>
+          TR-{item.refNo}
+        </Link>
+      ),
+    },
+    {
+      key: "taxYear",
+      name: "Tax Year",
+      minWidth: 100,
+      maxWidth: 120,
+      isResizable: true,
+      onRender: (item: TaxReturnItem) => formatTaxYear(item.yearId),
+    },
+    {
+      key: "description",
+      name: "Description",
+      fieldName: "description",
+      minWidth: 150,
+      isResizable: true,
+    },
+    {
+      key: "status",
+      name: "Status",
+      minWidth: 90,
+      maxWidth: 110,
+      onRender: (item: TaxReturnItem) => {
+        const itemStatus = getTaxReturnStatus(item.status);
+
+        return (
+          <span
+            style={{
+              color: itemStatus === "Active" ? "#137333" : "#c5221f",
+              fontWeight: 600,
+            }}
+          >
+            {itemStatus}
+          </span>
+        );
+      },
+    },
+    {
+      key: "actions",
+      name: "Action",
+      minWidth: 140,
+      maxWidth: 160,
+      onRender: (item: TaxReturnItem) => (
+        <>
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<EditRegular />}
+            onClick={() => openTaxReturn(item.id)}
+          >
+            Edit
+          </Button>
+          <Button
+            appearance="subtle"
+            size="small"
+            icon={<DeleteRegular />}
+            aria-label="Delete tax return"
+            onClick={() => handleDelete(item.id)}
+          />
+        </>
+      ),
+    },
+  ];
+
+  const renderError = (message: string) =>
+    message ? (
+      <div role="alert" style={errorStyle}>
+        {message}
+      </div>
+    ) : null;
+
+  const renderTaxpayerValue = (label: string, value?: string) => (
+    <div>
+      <div style={labelStyle}>{label}</div>
+      <div style={valueStyle}>{value || "-"}</div>
+    </div>
+  );
+
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          gap: 16,
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-        }}
-      >
-        {/* LEFT SECTION */}
-        <div
-          style={{
-            flex: "3 1 600px",
-            minWidth: 0,
-          }}
-        >
-          {/* TOOLBAR */}
+      <div style={dashboardStyle}>
+        {/* Tax Return Section */}
+        <div style={{ flex: "3 1 600px", minWidth: 0 }}>
           <div className="tax-toolbar">
             <Button
               appearance="subtle"
@@ -526,619 +586,301 @@ export default function TaxReturnsDashboard() {
             </Button>
 
             <div className="tax-toolbar-right">
-              <Input
+              <SearchBox
                 placeholder="Search..."
                 value={search}
-                onChange={(_, data) => setSearch(data.value)}
-                contentBefore={<SearchRegular />}
+                onChange={(_, value) => setSearch(value ?? "")}
+                styles={{ root: { width: 220 } }}
               />
-
-              <Dropdown
-                value={status}
-                selectedOptions={[status]}
-                onOptionSelect={(_, data) =>
-                  setStatus(data.optionValue ?? "Active")
+              <ComboBox
+                placeholder="Select status"
+                options={statusOptions}
+                selectedKey={status}
+                onChange={(_, option) =>
+                  setStatus(String(option?.key ?? "Active"))
                 }
-              >
-                <Option value="Active">Active</Option>
-                <Option value="Inactive">Inactive</Option>
-              </Dropdown>
+                allowFreeform={false}
+                autoComplete="on"
+                styles={{ root: { width: 150 } }}
+              />
             </div>
           </div>
 
-          {/* TAX RETURN TABLE */}
-          <div
-            style={{
-              marginTop: 20,
-              width: "100%",
-              overflowX: "auto",
-              backgroundColor: "#fff",
-              border: "1px solid #e5e5e5",
-              borderRadius: 6,
-            }}
-          >
-            {listError && (
-              <div
-                role="alert"
-                style={{
-                  padding: 12,
-                  color: "#d13438",
-                  fontSize: 13,
-                }}
-              >
-                {listError}
-              </div>
-            )}
+          {/* Tax Return DetailsList */}
+          <div style={{ marginTop: 20, overflowX: "auto" }}>
+            {renderError(listError)}
 
             {isLoading ? (
-              <div
-                style={{
-                  padding: 30,
-                  display: "flex",
-                  justifyContent: "center",
-                }}
-              >
-                <Spinner label="Loading tax returns..." />
-              </div>
+              <Spinner label="Loading tax returns..." />
+            ) : filteredTaxReturns.length === 0 ? (
+              <Text>No tax returns found.</Text>
             ) : (
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  fontSize: 13,
-                  textAlign: "left",
-                }}
-              >
-                <thead>
-                  <tr
-                    style={{
-                      backgroundColor: "#f3f3f3",
-                      borderBottom: "1px solid #ddd",
-                    }}
-                  >
-                    <th style={headerStyle}>Ref. No.</th>
-                    <th style={headerStyle}>Tax Year</th>
-                    <th style={headerStyle}>Description</th>
-                    <th style={headerStyle}>Status</th>
-                    <th style={headerStyle}>Action</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredTaxReturns.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        style={{
-                          padding: 30,
-                          textAlign: "center",
-                          color: "#777",
-                        }}
-                      >
-                        No tax returns found.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredTaxReturns.map((item) => {
-                      const itemStatus = getTaxReturnStatus(item.status);
-
-                      return (
-                        <tr
-                          key={item.id}
-                          style={{
-                            borderBottom: "1px solid #e5e5e5",
-                          }}
-                        >
-                          <td style={cellStyle}>
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(item)}
-                              style={{
-                                border: "none",
-                                background: "transparent",
-                                color: "#0067c0",
-                                cursor: "pointer",
-                                padding: 0,
-                                textDecoration: "underline",
-                              }}
-                            >
-                              TR-{item.refNo}
-                            </button>
-                          </td>
-
-                          <td style={cellStyle}>
-                            {formatTaxYear(item.yearId)}
-                          </td>
-
-                          <td style={cellStyle}>
-                            {item.description || "-"}
-                          </td>
-
-                          <td style={cellStyle}>
-                            <span
-                              spellCheck={false}
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                padding: "4px 10px",
-                                borderRadius: 12,
-                                backgroundColor:
-                                  itemStatus === "Active" ? "#e6f4ea" : "#fce8e6",
-                                color:
-                                  itemStatus === "Active" ? "#137333" : "#c5221f",
-                                fontSize: 12,
-                                fontWeight: 600,
-                                lineHeight: "16px",
-                                whiteSpace: "nowrap",
-                                textDecoration: "none",
-                                border: "none",
-                              }}
-                            >
-                              {itemStatus}
-                            </span>
-                          </td>
-
-                          <td style={cellStyle}>
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 8,
-                              }}
-                            >
-                              <Button
-                                appearance="subtle"
-                                size="small"
-                                icon={<EditRegular />}
-                                onClick={() => handleEdit(item)}
-                              >
-                                Edit
-                              </Button>
-
-                              <Button
-                                appearance="subtle"
-                                size="small"
-                                icon={<DeleteRegular />}
-                                aria-label="Delete tax return"
-                                title="Delete tax return"
-                                onClick={() => handleDelete(item.id)}
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+              <DetailsList
+                items={filteredTaxReturns}
+                columns={columns}
+                getKey={(item: TaxReturnItem) => item.id}
+                selectionMode={SelectionMode.none}
+              />
             )}
           </div>
         </div>
 
-        {/* RIGHT SECTION */}
-        <aside
-          style={{
-            flex: "1 1 260px",
-            minWidth: 0,
-            backgroundColor: "#f5f6fa",
-            borderRadius: 8,
-            padding: 16,
-            boxSizing: "border-box",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: 16,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 15,
-                fontWeight: 600,
-                color: "#0067c0",
-              }}
-            >
-              Taxpayer Information
-            </span>
-
-            <Button
-              appearance="subtle"
-              icon={<EditRegular />}
-              aria-label="Edit taxpayer information"
-              disabled={!client || isClientLoading || isEditingTaxpayer}
-              onClick={handleOpenTaxpayerEdit}
+        {/* Taxpayer Information */}
+        <aside style={{ flex: "1 1 260px", minWidth: 0 }}>
+          <Card style={taxpayerCardStyle}>
+            <CardHeader
+              header={
+                <Text
+                  weight="semibold"
+                  style={{ fontSize: 15, color: "#0067c0" }}
+                >
+                  Taxpayer Information
+                </Text>
+              }
+              action={
+                <Button
+                  appearance="subtle"
+                  icon={<EditRegular />}
+                  aria-label="Edit taxpayer information"
+                  disabled={!client || isClientLoading || isEditingTaxpayer}
+                  onClick={handleOpenTaxpayerEdit}
+                />
+              }
             />
-          </div>
 
-          {/* TAXPAYER INFORMATION CARD */}
-          <div
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: 10,
-              padding: 18,
-              minHeight: 250,
-              boxSizing: "border-box",
-            }}
-          >
-            {isClientLoading ? (
-              <Spinner label="Loading taxpayer..." />
-            ) : clientError ? (
-              <div
-                role="alert"
-                style={{
-                  color: "#d13438",
-                  fontSize: 13,
-                }}
-              >
-                {clientError}
-              </div>
-            ) : client ? (
-              isEditingTaxpayer ? (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 14,
-                  }}
-                >
-                  <div>
-                    <label>First Name</label>
-                    <Input
-                      style={{ width: "100%" }}
-                      value={taxpayerForm.firstName}
-                      onChange={(_, data) =>
-                        updateTaxpayerField("firstName", data.value)
-                      }
-                    />
-                  </div>
+            <Card style={informationCardStyle}>
+              {isClientLoading ? (
+                <Spinner label="Loading taxpayer..." />
+              ) : clientError ? (
+                renderError(clientError)
+              ) : client ? (
+                isEditingTaxpayer ? (
+                  <div style={taxpayerFormStyle}>
+                    {taxpayerFields.map(({ field, label }) => (
+                      <div key={field}>
+                        <label htmlFor={`taxpayer-${field}`}>
+                          {label}
+                        </label>
+                        <Input
+                          id={`taxpayer-${field}`}
+                          type={
+                            field === "email"
+                              ? "email"
+                              : field === "contactNumber"
+                                ? "tel"
+                                : "text"
+                          }
+                          style={{ width: "100%" }}
+                          value={taxpayerForm[field]}
+                          disabled={isUpdatingClient}
+                          onChange={(_, data) =>
+                            updateTaxpayerField(field, data.value)
+                          }
+                        />
+                      </div>
+                    ))}
 
-                  <div>
-                    <label>Last Name</label>
-                    <Input
-                      style={{ width: "100%" }}
-                      value={taxpayerForm.lastName}
-                      onChange={(_, data) =>
-                        updateTaxpayerField("lastName", data.value)
-                      }
-                    />
-                  </div>
+                    {renderError(editError)}
 
-                  <div>
-                    <label>Phone</label>
-                    <Input
-                      style={{ width: "100%" }}
-                      value={taxpayerForm.contactNumber}
-                      onChange={(_, data) =>
-                        updateTaxpayerField("contactNumber", data.value)
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <label>Email</label>
-                    <Input
-                      type="email"
-                      style={{ width: "100%" }}
-                      value={taxpayerForm.email}
-                      onChange={(_, data) =>
-                        updateTaxpayerField("email", data.value)
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <label>Contact Person</label>
-                    <Input
-                      style={{ width: "100%" }}
-                      value={taxpayerForm.contactPerson}
-                      onChange={(_, data) =>
-                        updateTaxpayerField("contactPerson", data.value)
-                      }
-                    />
-                  </div>
-
-                  {editError && (
-                    <div
-                      role="alert"
-                      style={{
-                        color: "#d13438",
-                        fontSize: 13,
-                      }}
-                    >
-                      {editError}
+                    <div style={actionStyle}>
+                      <Button
+                        appearance="secondary"
+                        disabled={isUpdatingClient}
+                        onClick={handleCancelTaxpayerEdit}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        appearance="primary"
+                        disabled={isUpdatingClient}
+                        onClick={handleUpdateTaxpayer}
+                      >
+                        {isUpdatingClient ? "Saving..." : "Save Changes"}
+                      </Button>
                     </div>
-                  )}
-
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      gap: 8,
-                      marginTop: 6,
-                    }}
-                  >
-                    <Button
-                      appearance="secondary"
-                      disabled={isUpdatingClient}
-                      onClick={handleCancelTaxpayerEdit}
-                    >
-                      Cancel
-                    </Button>
-
-                    <Button
-                      appearance="primary"
-                      disabled={isUpdatingClient}
-                      onClick={handleUpdateTaxpayer}
-                    >
-                      {isUpdatingClient ? "Saving..." : "Save Changes"}
-                    </Button>
                   </div>
-                </div>
+                ) : (
+                  <div style={taxpayerDetailsStyle}>
+                    {renderTaxpayerValue(
+                      "Full Name",
+                      getFullName(client.firstName, client.lastName) ||
+                        client.businessName
+                    )}
+                    {renderTaxpayerValue("Phone", client.contactNumber)}
+                    {renderTaxpayerValue("Email", client.email)}
+                    {renderTaxpayerValue("Contact Person", client.contactPerson)}
+                  </div>
+                )
               ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 20,
-                  }}
-                >
-                  <div>
-                    <div style={labelStyle}>Full Name</div>
-                    <div style={valueStyle}>
-                      {getFullName(client.firstName, client.lastName) ||
-                        client.businessName ||
-                        "-"}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div style={labelStyle}>Phone</div>
-                    <div style={valueStyle}>
-                      {client.contactNumber || "-"}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div style={labelStyle}>Email</div>
-                    <div
-                      style={{
-                        ...valueStyle,
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {client.email || "-"}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div style={labelStyle}>Contact Person</div>
-                    <div style={valueStyle}>
-                      {client.contactPerson || "-"}
-                    </div>
-                  </div>
-                </div>
-              )
-            ) : (
-              <div style={labelStyle}>
-                No taxpayer information available.
-              </div>
-            )}
-          </div>
+                <Text style={labelStyle}>
+                  No taxpayer information available.
+                </Text>
+              )}
+            </Card>
+          </Card>
         </aside>
       </div>
 
-      {/* ADD TAX RETURN DIALOG */}
+      {/* Fluent UI Add Tax Return Popup */}
       <Dialog
-        open={isAddTaxReturnOpen}
-        onOpenChange={(_, data) => {
-          if (!isSaving && !data.open) {
-            handleCancel();
-          }
+        hidden={!isAddTaxReturnOpen}
+        onDismiss={handleCancel}
+        minWidth={320}
+        maxWidth={650}
+        dialogContentProps={{
+          type: DialogType.close,
+          title: "Add Tax Return",
+          showCloseButton: !isSaving,
+        }}
+        modalProps={{
+          isBlocking: true,
+          styles: {
+            main: {
+              width: 650,
+              maxWidth: "95vw",
+              borderRadius: 8,
+            },
+          },
         }}
       >
-        <DialogSurface
-          style={{
-            width: 700,
-            maxWidth: "90%",
-          }}
-        >
-          <DialogBody>
-            <DialogTitle>Add Tax Return</DialogTitle>
+        <Stack tokens={{ childrenGap: 18 }}>
+          <Stack horizontal wrap tokens={{ childrenGap: 16 }}>
+            <Stack.Item grow={1} styles={{ root: { minWidth: 180 } }}>
+              <ComboBox
+                label="Tax Year"
+                placeholder="Select tax year"
+                options={taxYearOptions}
+                selectedKey={form.taxYear || null}
+                allowFreeform={false}
+                autoComplete="on"
+                required
+                disabled={isSaving}
+                onChange={(_, option) =>
+                  dispatch({
+                    type: "SET_YEAR",
+                    year: String(option?.key ?? ""),
+                  })
+                }
+              />
+            </Stack.Item>
+
+            <Stack.Item grow={1} styles={{ root: { minWidth: 180 } }}>
+              <TextField
+                label="Ref. No."
+                placeholder="Enter reference number"
+                value={form.refNo}
+                required
+                disabled={isSaving}
+                onChange={(_, value) =>
+                  updateField("refNo", value ?? "")
+                }
+              />
+            </Stack.Item>
+          </Stack>
+
+          <TextField
+            label="Description"
+            placeholder="Enter description"
+            value={form.description}
+            disabled={isSaving}
+            onChange={(_, value) =>
+              updateField("description", value ?? "")
+            }
+          />
+
+          <hr style={{ border: 0, borderTop: "1px solid #e5e5e5" }} />
+
+          <Checkbox
+            label="Import from previous year?"
+            checked={form.importPreviousYear}
+            disabled={isSaving}
+            onChange={(_, checked) =>
+              updateField("importPreviousYear", !!checked)
+            }
+          />
+
+          <Stack tokens={{ childrenGap: 12 }}>
+            <Text weight="semibold">Sources of Income</Text>
 
             <div
               style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-                marginTop: 16,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 14,
               }}
             >
-              {/* TAX YEAR & REF NO */}
-              <div
-                style={{
-                  display: "flex",
-                  gap: 16,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div style={{ flex: "1 1 180px" }}>
-                  <label>Tax Year</label>
-
-                  <Dropdown
-                    placeholder="Select"
-                    value={form.taxYear}
-                    selectedOptions={form.taxYear ? [form.taxYear] : []}
-                    onOptionSelect={(_, data) =>
-                      dispatch({
-                        type: "SET_YEAR",
-                        year: data.optionValue ?? "",
-                      })
-                    }
-                  >
-                    <Option value="2026-27">2026-27</Option>
-                    <Option value="2025-26">2025-26</Option>
-                    <Option value="2024-25">2024-25</Option>
-                  </Dropdown>
-                </div>
-
-                <div style={{ flex: "1 1 180px" }}>
-                  <label>Ref. No.</label>
-
-                  <Input
-                    value={form.refNo}
-                    onChange={(_, data) => updateField("refNo", data.value)}
-                  />
-                </div>
-              </div>
-
-              {/* DESCRIPTION */}
-              <div>
-                <label>Description</label>
-
-                <Input
-                  style={{ width: "100%" }}
-                  value={form.description}
-                  onChange={(_, data) =>
-                    updateField("description", data.value)
-                  }
-                />
-              </div>
-
-              <hr />
-
-              {/* IMPORT PREVIOUS YEAR */}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <span>Import from previous year?</span>
-
+              {incomeSources.map(({ field, label }) => (
                 <Checkbox
-                  checked={form.importPreviousYear}
-                  onChange={(_, data) =>
-                    updateField("importPreviousYear", data.checked === true)
+                  key={field}
+                  label={label}
+                  checked={form[field] === true}
+                  disabled={isSaving}
+                  onChange={(_, checked) =>
+                    updateField(field, !!checked)
                   }
                 />
-              </div>
-
-              {/* SOURCES OF INCOME */}
-              <div>
-                <div
-                  style={{
-                    fontWeight: 600,
-                    marginBottom: 12,
-                  }}
-                >
-                  Sources of Income
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                    gap: 12,
-                  }}
-                >
-                  <Checkbox
-                    label="Employment (SA102)"
-                    checked={form.isSA102}
-                    onChange={(_, data) =>
-                      updateField("isSA102", data.checked === true)
-                    }
-                  />
-
-                  <Checkbox
-                    label="Self Employment (SA103)"
-                    checked={form.isSA103S}
-                    onChange={(_, data) =>
-                      updateField("isSA103S", data.checked === true)
-                    }
-                  />
-
-                  <Checkbox
-                    label="Partnership (SA104)"
-                    checked={form.isSA104}
-                    onChange={(_, data) =>
-                      updateField("isSA104", data.checked === true)
-                    }
-                  />
-
-                  <Checkbox
-                    label="UK Property (SA105)"
-                    checked={form.isSA105}
-                    onChange={(_, data) =>
-                      updateField("isSA105", data.checked === true)
-                    }
-                  />
-                </div>
-              </div>
-
-              <span
-                style={{
-                  color: "#0f6cbd",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                More
-              </span>
-
-              {error && (
-                <div
-                  role="alert"
-                  style={{
-                    color: "#d13438",
-                    fontSize: 13,
-                  }}
-                >
-                  {error}
-                </div>
-              )}
+              ))}
             </div>
 
-            <DialogActions>
-              <Button
-                appearance="secondary"
-                disabled={isSaving}
-                onClick={handleCancel}
-              >
-                Cancel
-              </Button>
+            <Text style={{ color: "#0078d4", fontWeight: 600 }}>
+              More
+            </Text>
+          </Stack>
 
-              <Button
-                appearance="primary"
-                disabled={isSaving}
-                onClick={handleSave}
-              >
-                {isSaving ? "Saving..." : "Save"}
-              </Button>
-            </DialogActions>
-          </DialogBody>
-        </DialogSurface>
+          {renderError(error)}
+        </Stack>
+
+        <DialogFooter>
+          <DefaultButton
+            text="Cancel"
+            disabled={isSaving}
+            onClick={handleCancel}
+          />
+          <PrimaryButton
+            text={isSaving ? "Saving..." : "Save"}
+            disabled={isSaving}
+            onClick={handleSave}
+          />
+        </DialogFooter>
       </Dialog>
     </div>
   );
 }
 
-// STYLES
-const headerStyle: CSSProperties = {
-  padding: "12px 14px",
-  fontWeight: 600,
-  color: "#0067c0",
-  whiteSpace: "nowrap",
+// Styles
+const dashboardStyle: CSSProperties = {
+  display: "flex",
+  gap: 16,
+  alignItems: "flex-start",
+  flexWrap: "wrap",
 };
 
-const cellStyle: CSSProperties = {
-  padding: "10px 14px",
-  color: "#333",
-  textDecoration: "none",
-  borderBottom: "none",
+const taxpayerCardStyle: CSSProperties = {
+  width: "100%",
+  backgroundColor: "#f5f6fa",
+  borderRadius: 8,
+  padding: 16,
+  boxSizing: "border-box",
+};
+
+const informationCardStyle: CSSProperties = {
+  backgroundColor: "#fff",
+  borderRadius: 10,
+  padding: 18,
+  minHeight: 250,
+  boxShadow: "none",
+};
+
+const taxpayerFormStyle: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 14,
+};
+
+const taxpayerDetailsStyle: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 20,
 };
 
 const labelStyle: CSSProperties = {
@@ -1151,4 +893,18 @@ const valueStyle: CSSProperties = {
   color: "#222",
   fontSize: 13,
   fontWeight: 500,
+  overflowWrap: "anywhere",
+};
+
+const errorStyle: CSSProperties = {
+  color: "#d13438",
+  fontSize: 13,
+  padding: "6px 0",
+};
+
+const actionStyle: CSSProperties = {
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: 8,
+  marginTop: 6,
 };

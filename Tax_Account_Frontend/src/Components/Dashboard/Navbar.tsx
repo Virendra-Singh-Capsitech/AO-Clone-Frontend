@@ -7,7 +7,7 @@ import {
   ChevronDownRegular,
 } from "@fluentui/react-icons";
 
-import { logoutUser } from "../../Services/AuthService";
+import { logoutUser } from "../../Services/SA100/AuthService";
 
 interface NavbarProps {
   userName: string;

@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -15,9 +16,9 @@ import {
   updateSA102Form as updateSA102FormAPI,
   deleteSA102Form as deleteSA102FormAPI,
   type SA102FormData,
-} from "../Services/AuthService";
+} from "../../../Services/SA100/AuthService";
 
-//  TYPES 
+// TYPES
 
 interface SA102ReturnContextType {
   clientId: string;
@@ -26,25 +27,11 @@ interface SA102ReturnContextType {
   employers: SA102FormData[];
   selectedFormId: number | null;
   isLoading: boolean;
-
-  addEmployer: (
-    name: string,
-    description: string
-  ) => Promise<void>;
-
+  addEmployer: (name: string, description: string) => Promise<void>;
   selectEmployer: (formId: number) => Promise<void>;
-
   deleteEmployer: (formId: number) => Promise<void>;
-
-  getValue: (
-    fieldName: keyof SA102FormData
-  ) => unknown;
-
-  setValue: (
-    fieldName: keyof SA102FormData,
-    value: unknown
-  ) => Promise<void>;
-
+  getValue: (fieldName: keyof SA102FormData) => unknown;
+  setValue: (fieldName: keyof SA102FormData, value: unknown) => Promise<void>;
   refreshSA102: () => void;
   refreshSA102Async: () => Promise<void>;
 }
@@ -55,34 +42,28 @@ interface SA102ReturnContextProviderProps {
   children: ReactNode;
 }
 
-//  CONTEXT 
+// CONTEXT
 
 const SA102ReturnContext = createContext<
   SA102ReturnContextType | undefined
 >(undefined);
 
-// PROVIDER 
+// PROVIDER
 
 export const SA102ReturnContextProvider = ({
   clientId,
   returnId,
   children,
 }: SA102ReturnContextProviderProps) => {
-  const [sa102Return, setSA102Return] =
-    useState<SA102FormData | null>(null);
-
-  const [employers, setEmployers] =
-    useState<SA102FormData[]>([]);
-
-  const [selectedFormId, setSelectedFormId] =
-    useState<number | null>(null);
-
+  const [sa102Return, setSA102Return] = useState<SA102FormData | null>(null);
+  const [employers, setEmployers] = useState<SA102FormData[]>([]);
+  const [selectedFormId, setSelectedFormId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Prevent outdated employer requests from replacing newer selections.
   const selectionRequestRef = useRef(0);
 
-  //  LOAD EMPLOYERS 
+  // LOAD EMPLOYERS
 
   const loadEmployers = useCallback(async () => {
     setIsLoading(true);
@@ -102,24 +83,20 @@ export const SA102ReturnContextProvider = ({
     }
   }, [clientId, returnId]);
 
-  // INITIAL LOAD 
+  // INITIAL LOAD
 
   useEffect(() => {
     void loadEmployers();
   }, [loadEmployers]);
 
-  //  ADD EMPLOYER 
+  // ADD EMPLOYER
 
   const addEmployer = useCallback(
     async (name: string, description: string) => {
-      const result = await addSA102FormAPI(
-        clientId,
-        returnId,
-        {
-          name,
-          description,
-        }
-      );
+      const result = await addSA102FormAPI(clientId, returnId, {
+        name,
+        description,
+      });
 
       const newEmployer: SA102FormData = result.data;
 
@@ -136,9 +113,7 @@ export const SA102ReturnContextProvider = ({
 
         return exists
           ? previous.map((employer) =>
-              employer.id === newEmployer.id
-                ? newEmployer
-                : employer
+              employer.id === newEmployer.id ? newEmployer : employer
             )
           : [...previous, newEmployer];
       });
@@ -149,7 +124,8 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId]
   );
 
-  //  SELECT EMPLOYER 
+  // SELECT EMPLOYER
+
   const selectEmployer = useCallback(
     async (formId: number) => {
       const requestId = ++selectionRequestRef.current;
@@ -157,11 +133,7 @@ export const SA102ReturnContextProvider = ({
       setIsLoading(true);
 
       try {
-        const data = await getSA102Data(
-          clientId,
-          returnId,
-          formId
-        );
+        const data = await getSA102Data(clientId, returnId, formId);
 
         if (requestId !== selectionRequestRef.current) {
           return;
@@ -171,7 +143,6 @@ export const SA102ReturnContextProvider = ({
           throw new Error("Invalid SA102 employer details.");
         }
 
-        // Change selection only after successful API response.
         setSelectedFormId(formId);
         setSA102Return(data);
 
@@ -180,6 +151,9 @@ export const SA102ReturnContextProvider = ({
             employer.id === formId ? data : employer
           )
         );
+      } catch (error) {
+        console.error("Failed to select SA102 employer:", error);
+        throw error;
       } finally {
         if (requestId === selectionRequestRef.current) {
           setIsLoading(false);
@@ -189,20 +163,14 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId]
   );
 
-  // DELETE EMPLOYER 
+  // DELETE EMPLOYER
 
   const deleteEmployer = useCallback(
     async (formId: number) => {
-      await deleteSA102FormAPI(
-        clientId,
-        returnId,
-        formId
-      );
+      await deleteSA102FormAPI(clientId, returnId, formId);
 
       setEmployers((previous) =>
-        previous.filter(
-          (employer) => employer.id !== formId
-        )
+        previous.filter((employer) => employer.id !== formId)
       );
 
       if (selectedFormId === formId) {
@@ -214,7 +182,7 @@ export const SA102ReturnContextProvider = ({
     [clientId, returnId, selectedFormId]
   );
 
-  //  GET FIELD VALUE 
+  // GET FIELD VALUE
 
   const getValue = useCallback(
     (fieldName: keyof SA102FormData) => {
@@ -223,17 +191,12 @@ export const SA102ReturnContextProvider = ({
     [sa102Return]
   );
 
-  //  UPDATE FIELD VALUE
+  // UPDATE FIELD VALUE
 
   const setValue = useCallback(
-    async (
-      fieldName: keyof SA102FormData,
-      value: unknown
-    ) => {
+    async (fieldName: keyof SA102FormData, value: unknown) => {
       if (!sa102Return || selectedFormId === null) {
-        throw new Error(
-          "Please select an SA102 employer first."
-        );
+        throw new Error("Please select an SA102 employer first.");
       }
 
       const updatedForm = {
@@ -252,16 +215,14 @@ export const SA102ReturnContextProvider = ({
 
       setEmployers((previous) =>
         previous.map((employer) =>
-          employer.id === selectedFormId
-            ? updatedForm
-            : employer
+          employer.id === selectedFormId ? updatedForm : employer
         )
       );
     },
     [clientId, returnId, sa102Return, selectedFormId]
   );
 
-  // REFRESH SA102 DATA 
+  // REFRESH SA102 DATA
 
   const refreshSA102Async = useCallback(async () => {
     if (selectedFormId === null) {
@@ -277,8 +238,6 @@ export const SA102ReturnContextProvider = ({
       console.error("SA102 refresh error:", error);
     });
   }, [refreshSA102Async]);
-
-  //  CONTEXT PROVIDER 
 
   return (
     <SA102ReturnContext.Provider

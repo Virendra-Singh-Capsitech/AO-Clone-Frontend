@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -7,9 +8,9 @@ import {
   type ReactNode,
 } from "react";
 
-import { saveSA100Field } from "../Services/AuthService";
+import { saveSA100Field } from "../../../Services/SA100/AuthService";
 
-// TYPES 
+// TYPES
 
 type SA100FieldValueTypes = "income" | "taxReliefs";
 
@@ -37,13 +38,13 @@ interface SA100ReturnContextProviderProps {
   children: ReactNode;
 }
 
-//  CONTEXT  
+// CONTEXT
 
 const sa100ReturnContext = createContext<
   SA100ReturnContextProp | undefined
 >(undefined);
 
-//  CUSTOM HOOK 
+// CUSTOM HOOK
 
 export const useSA100ReturnContext = () => {
   const context = useContext(sa100ReturnContext);
@@ -57,7 +58,7 @@ export const useSA100ReturnContext = () => {
   return context;
 };
 
-// PROVIDER 
+// PROVIDER
 
 export const SA100ReturnContextProvider = ({
   clientId,
@@ -67,13 +68,12 @@ export const SA100ReturnContextProvider = ({
   const [sa100Return, setSA100Return] = useState<any>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  // FETCH SA100 DATA 
+  // FETCH SA100 DATA
 
   const refreshSA100Async = useCallback(async () => {
     try {
       setIsLoading(true);
 
-      // Get JWT token from localStorage
       const token = localStorage.getItem("token");
 
       if (!token) {
@@ -83,7 +83,7 @@ export const SA100ReturnContextProvider = ({
       }
 
       const response = await fetch(
-        `http://localhost:5042/api/${encodeURIComponent(clientId)}/GetMainFormData/${encodeURIComponent(returnId)}`,
+        `http://localhost:5159/api/SA100Return/GetMainFormData/${encodeURIComponent(returnId)}?clientId=${encodeURIComponent(clientId)}`,
         {
           method: "GET",
           headers: {
@@ -93,7 +93,6 @@ export const SA100ReturnContextProvider = ({
         }
       );
 
-      // Handle authentication errors
       if (response.status === 401) {
         throw new Error(
           "Session expired or invalid. Please login again."
@@ -114,7 +113,6 @@ export const SA100ReturnContextProvider = ({
 
       const result = await response.json();
 
-      // Preserve existing SA100 response structure
       const sa100 =
         result.data?.sa100 ??
         result.data?.SA100 ??
@@ -131,19 +129,19 @@ export const SA100ReturnContextProvider = ({
     }
   }, [clientId, returnId]);
 
-  // INITIAL DATA LOAD 
+  // INITIAL DATA LOAD
 
   useEffect(() => {
     void refreshSA100Async();
   }, [refreshSA100Async]);
 
-  // REFRESH 
+  // REFRESH
 
   const refreshSA100 = () => {
     void refreshSA100Async();
   };
 
-  //  GET FIELD VALUE 
+  // GET FIELD VALUE
 
   const getValue = (
     fieldName: string,
@@ -152,7 +150,7 @@ export const SA100ReturnContextProvider = ({
     return sa100Return?.[type]?.[fieldName] ?? "";
   };
 
-  // SAVE FIELD VALUE 
+  // SAVE FIELD VALUE
 
   const setValue = async (
     fieldName: string,
@@ -161,7 +159,6 @@ export const SA100ReturnContextProvider = ({
   ) => {
     const fullFieldName = `${type}.${fieldName}`;
 
-    // Existing save functionality preserved
     await saveSA100Field(
       clientId,
       returnId,
@@ -169,7 +166,6 @@ export const SA100ReturnContextProvider = ({
       value
     );
 
-    // Update local state after successful save
     setSA100Return((previous: any) => ({
       ...previous,
       [type]: {
@@ -178,8 +174,6 @@ export const SA100ReturnContextProvider = ({
       },
     }));
   };
-
-  //  CONTEXT PROVIDER 
 
   return (
     <sa100ReturnContext.Provider

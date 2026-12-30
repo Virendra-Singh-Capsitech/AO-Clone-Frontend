@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { useFormik } from "formik";
-import { registerUser } from "../Services/AuthService";
+import { registerUser } from "../Services/SA100/AuthService";
 
 import { Input, Button, Field } from "@fluentui/react-components";
 import { PersonRegular, MailRegular, LockClosedRegular, EyeRegular, EyeOffRegular } from "@fluentui/react-icons";

@@ -204,8 +204,8 @@ import Login from "./Pages/Login";
 import Registration from "./Pages/Registration";
 import SA100MainForm from "./Pages/SA100MainForm";
 
-import { getLoggedInUser } from "./Services/AuthService";
-import { SA100ReturnContextProvider } from "./Context/SA100ReturnContext";
+import { getLoggedInUser } from "./Services/SA100/AuthService";
+import { SA100ReturnContextProvider } from "./Components/TaxAndAccound/Context/SA100ReturnContext";
 
 interface ProtectedRouteProps {
   allowedRoles?: string[];

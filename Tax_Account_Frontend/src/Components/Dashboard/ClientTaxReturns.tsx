@@ -8,7 +8,7 @@ import {
   getBusinesses,
   getTaxReturnsByClientId,
   type TaxReturnItem,
-} from "../../Services/AuthService";
+} from "../../Services/SA100/AuthService";
 
 import "../../styles/ClientTaxReturns.css";
 

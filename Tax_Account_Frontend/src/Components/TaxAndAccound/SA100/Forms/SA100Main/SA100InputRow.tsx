@@ -1,8 +1,7 @@
 
 import { memo, useEffect, useState } from "react";
 import { Input, Text, makeStyles } from "@fluentui/react-components";
-
-import { useSA100ReturnContext } from "../../Context/SA100ReturnContext";
+import { useSA100ReturnContext } from "../../../Context/SA100ReturnContext";
 
 type SA100FieldValueTypes = "income" | "taxReliefs";
 
@@ -26,7 +25,7 @@ const useStyles = makeStyles({
 
 const SA100InputRow = ({ formName, item }: SA100InputRowProps) => {
   const styles = useStyles();
-  const { sa100Return, getValue, setValue,refreshSA100 } = useSA100ReturnContext();
+  const { sa100Return, getValue, setValue, refreshSA100 } = useSA100ReturnContext();
 
   const [inputValue, setInputValue] = useState("");
   const [saving, setSaving] = useState(false);
@@ -38,7 +37,7 @@ const SA100InputRow = ({ formName, item }: SA100InputRowProps) => {
 
   const handleBlur = async () => {
     if (inputValue.trim() === "") return;
-    debugger;
+
     const amount = Number(inputValue);
 
     if (!Number.isFinite(amount) || amount < 0) return;
@@ -46,11 +45,11 @@ const SA100InputRow = ({ formName, item }: SA100InputRowProps) => {
     try {
       setSaving(true);
       await setValue(item.fieldName, amount, formName);
+      await refreshSA100();
     } catch (error) {
       console.error("Error saving SA100 field:", error);
     } finally {
       setSaving(false);
-      refreshSA100()
     }
   };
 

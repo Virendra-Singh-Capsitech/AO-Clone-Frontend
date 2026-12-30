@@ -1,23 +1,13 @@
 import { useEffect, useState } from "react";
-
 import {
-  Button,
-  Checkbox,
-  Dialog,
-  DialogSurface,
-  DialogBody,
-  DialogTitle,
-  DialogActions,
-  Input,
-  Spinner,
-  Tooltip,
+  Button, Checkbox, Dialog, DialogSurface, DialogBody, DialogTitle,
+  DialogActions, Input, Spinner, Tooltip,
 } from "@fluentui/react-components";
-
 import { EditRegular, DeleteRegular } from "@fluentui/react-icons";
+import { useSA102ReturnContext } from "../../../Context/SA102ReturnContext";
+import type { SA102FormData } from "../../../../../Services/SA100/AuthService";
 
-import { useSA102ReturnContext } from "../../Context/SA102ReturnContext";
-import type { SA102FormData } from "../../Services/AuthService";
-
+type SA102Field = Extract<keyof SA102FormData, string>;
 
 // FIELD CONFIGURATION
 const numberFields = [
@@ -28,7 +18,6 @@ const numberFields = [
 ] as const;
 
 const textFields = ["box7_1", "box7_2"] as const;
-
 const checkboxFields = ["box6", "box7", "box8", "box8_1"] as const;
 
 // FIELD DESCRIPTIONS
@@ -64,7 +53,6 @@ const fieldDescriptions: Record<string, string> = {
   box20: "Other expenses and capital allowances",
   empCeased: "Employment ceased on",
 };
-
 
 // FORM SECTIONS
 const formSections = [
@@ -123,7 +111,6 @@ const SA102Form = () => {
   useEffect(() => {
     setValues(sa102Return);
   }, [sa102Return]);
-
 
   // ADD EMPLOYER
   const handleAddEmployer = async () => {
@@ -184,18 +171,17 @@ const SA102Form = () => {
       setDeleting(false);
     }
   };
-  // HANDLE FIELD CHANGE
 
+  // HANDLE FIELD CHANGE
   const handleChange = (
-    field: keyof SA102FormData,
+    field: SA102Field,
     value: string | number | boolean | null
   ) => {
     setValues((prev) => (prev ? { ...prev, [field]: value } : prev));
   };
 
   // SAVE FIELD ON BLUR
-
-  const handleBlur = async (field: keyof SA102FormData) => {
+  const handleBlur = async (field: SA102Field) => {
     if (!values || selectedFormId === null) return;
 
     try {
@@ -207,18 +193,16 @@ const SA102Form = () => {
       );
     }
   };
- 
-  // GET BOX NUMBER
 
+  // GET BOX NUMBER
   const getBoxNumber = (field: string) => {
     if (field === "empCeased" || field === "cl1") return "";
 
     return field.replace("box", "").replace("_", ".");
   };
 
- 
   // RENDER FIELD INPUT
-  const renderFieldInput = (field: keyof SA102FormData) => {
+  const renderFieldInput = (field: SA102Field) => {
     if (!values) return null;
 
     if (numberFields.includes(field as (typeof numberFields)[number])) {
@@ -281,8 +265,7 @@ const SA102Form = () => {
   };
 
   // RENDER FORM ROW
-
-  const renderFormRow = (field: keyof SA102FormData) => (
+  const renderFormRow = (field: SA102Field) => (
     <div
       key={field}
       style={{
@@ -317,11 +300,10 @@ const SA102Form = () => {
   );
 
   // LOADING
-
   if (isLoading && !showForm && employers.length === 0) {
     return <Spinner label="Loading employers..." />;
   }
-  
+
   // MAIN UI
   return (
     <div
@@ -340,7 +322,6 @@ const SA102Form = () => {
       }}
     >
       {/* HEADER */}
-
       <div
         style={{
           display: "flex",
@@ -365,13 +346,11 @@ const SA102Form = () => {
       </div>
 
       {/* ERROR */}
-
       {error && (
         <p style={{ color: "red", marginBottom: "15px" }}>{error}</p>
       )}
 
       {/* ADD EMPLOYER DIALOG */}
-
       <Dialog
         open={showDialog}
         onOpenChange={(_, data) => setShowDialog(data.open)}
@@ -415,7 +394,6 @@ const SA102Form = () => {
       </Dialog>
 
       {/* DELETE CONFIRMATION DIALOG */}
-
       <Dialog
         open={showDeleteDialog}
         onOpenChange={(_, data) => {
@@ -459,7 +437,6 @@ const SA102Form = () => {
       </Dialog>
 
       {/* EMPLOYER CARDS */}
-
       {!showForm && (
         <div
           style={{
@@ -494,7 +471,11 @@ const SA102Form = () => {
                   <Button
                     appearance="subtle"
                     icon={<EditRegular />}
-                    onClick={() => handleEditEmployer(employer.id)}
+                    onClick={() => {
+                      if (employer.id !== undefined) {
+                        handleEditEmployer(employer.id);
+                      }
+                    }}
                   />
                 </Tooltip>
 
@@ -503,9 +484,11 @@ const SA102Form = () => {
                     appearance="subtle"
                     icon={<DeleteRegular />}
                     onClick={() => {
-                      setEmployerToDelete(employer.id);
-                      setShowDeleteDialog(true);
-                      setError("");
+                      if (employer.id !== undefined) {
+                        setEmployerToDelete(employer.id);
+                        setShowDeleteDialog(true);
+                        setError("");
+                      }
                     }}
                   />
                 </Tooltip>
@@ -520,7 +503,6 @@ const SA102Form = () => {
       )}
 
       {/* EDIT SA102 FORM */}
-
       {showForm && values && (
         <div>
           <div
@@ -636,7 +618,7 @@ const SA102Form = () => {
                 </div>
 
                 {section.fields.map((field) =>
-                  renderFormRow(field as keyof SA102FormData)
+                  renderFormRow(field as SA102Field)
                 )}
               </div>
             ))}

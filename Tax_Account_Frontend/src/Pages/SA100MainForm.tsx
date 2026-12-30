@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
-import SA100Sidebar from "../Components/SA100Main/SA100Sidebar";
-import InterestDividendStatePension from "../Components/SA100Main/InterestDividendStatePension";
-import TaxReliefs from "../Components/SA100Main/TaxReliefs";
-import SA102Form from "../Components/SA102/SA102Form";
-import { SA102ReturnContextProvider } from "../Context/SA102ReturnContext";
-import { getTaxReturnsByClientId } from "../Services/AuthService";
+import SA100Sidebar from "../Components/TaxAndAccound/SA100/Forms/SA100Main/SA100Sidebar";
+import InterestDividendStatePension from "../Components/TaxAndAccound/SA100/Forms/SA100Main/InterestDividendStatePension";
+import TaxReliefs from "../Components/TaxAndAccound/SA100/Forms/SA100Main/TaxReliefs";
+import SA102Form from "../Components/TaxAndAccound/SA100/Forms/Supplementary/SA102Form";
+import { SA102ReturnContextProvider } from "../Components/TaxAndAccound/Context/SA102ReturnContext";
+import { getTaxReturnsByClientId } from "../Services/SA100/AuthService";
 
 const SA100MainForm = () => {
   const { businessId, returnId } = useParams<{

@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Input, Button, Field } from "@fluentui/react-components";
 import { MailRegular, LockClosedRegular, EyeRegular, EyeOffRegular } from "@fluentui/react-icons";
 
-import { loginUser } from "../Services/AuthService";
+import { loginUser } from "../Services/SA100/AuthService";
 import "../styles/Login.css";
 
 interface LoginValues {
