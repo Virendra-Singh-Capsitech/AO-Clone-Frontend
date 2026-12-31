@@ -867,7 +867,7 @@ const informationCardStyle: CSSProperties = {
   backgroundColor: "#fff",
   borderRadius: 10,
   padding: 18,
-  minHeight: 250,
+  minHeight: 600,
   boxShadow: "none",
 };
 

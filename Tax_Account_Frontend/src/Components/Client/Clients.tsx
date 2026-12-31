@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   Business as addBusiness,
   getBusinesses,
-} from "../Services/SA100/AuthService";
+} from "../../Services/SA100/AuthService";
 import { Button, Input, Textarea } from "@fluentui/react-components";
 import {
   DetailsList, SearchBox, ComboBox, Panel, PanelType,
@@ -12,7 +12,8 @@ import {
   type IColumn, type IComboBoxOption, type ITextFieldProps,
 } from "@fluentui/react";
 import { AddRegular, ArrowClockwiseRegular } from "@fluentui/react-icons";
-import "../styles/Clients.css";
+// import "../styles/Clients.css";
+import "../../styles/Clients.css";
 
 type TabType = "Businesses" | "Contacts" | "Users Management";
 type ContactMode = "New" | "Existing";

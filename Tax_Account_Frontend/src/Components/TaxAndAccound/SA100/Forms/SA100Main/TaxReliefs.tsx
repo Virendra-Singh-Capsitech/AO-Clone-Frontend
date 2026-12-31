@@ -57,19 +57,19 @@ const taxReliefItems: SA100GroupItems[] = [
       },
     ],
   },
-  {
-    header: "Blind Person's Allowances",
-    box: "Box",
-    amount: "Amount",
-    desc: "Description",
-    items: [
-      {
-        description: "Registered as a blind person with Council or Local Authority",
-        box: "13",
-        fieldName: "box13",
-      },
-    ],
-  },
+  // {
+  //   header: "Blind Person's Allowances",
+  //   box: "Box",
+  //   amount: "Amount",
+  //   desc: "Description",
+  //   items: [
+  //     {
+  //       description: "Registered as a blind person with Council or Local Authority",
+  //       box: "13",
+  //       fieldName: "box13",
+  //     },
+  //   ],
+  // },
 ];
 
 const TaxReliefs = () => {

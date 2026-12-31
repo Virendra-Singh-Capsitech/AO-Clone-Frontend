@@ -16,11 +16,6 @@ const interestDividendItems: SA100GroupItems[] = [
         fieldName: "box1",
       },
       {
-        description: "UK Bank Interest (Untaxed)",
-        box: "2",
-        fieldName: "box_1",
-      },
-      {
         description: "Foreign Interest",
         box: "3",
         fieldName: "box3",

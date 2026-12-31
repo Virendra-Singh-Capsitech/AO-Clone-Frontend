@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
-import SA100Sidebar from "../Components/TaxAndAccound/SA100/Forms/SA100Main/SA100Sidebar";
-import InterestDividendStatePension from "../Components/TaxAndAccound/SA100/Forms/SA100Main/InterestDividendStatePension";
-import TaxReliefs from "../Components/TaxAndAccound/SA100/Forms/SA100Main/TaxReliefs";
-import SA102Form from "../Components/TaxAndAccound/SA100/Forms/Supplementary/SA102Form";
-import { SA102ReturnContextProvider } from "../Components/TaxAndAccound/Context/SA102ReturnContext";
-import { getTaxReturnsByClientId } from "../Services/SA100/AuthService";
+import SA100Sidebar from "./SA100Sidebar";
+import InterestDividendStatePension from "./InterestDividendStatePension";
+import TaxReliefs from "./TaxReliefs";
+import SA102Form from "../Supplementary/SA102Form";
+import { SA102ReturnContextProvider } from "../../../Context/SA102ReturnContext";
+import { getTaxReturnsByClientId } from "../../../../../Services/SA100/AuthService";
+
+// Define Tax Return Interface
+interface TaxReturn {
+  id: string;
+  isSA102?: boolean;
+}
 
 const SA100MainForm = () => {
   const { businessId, returnId } = useParams<{
@@ -20,8 +26,12 @@ const SA100MainForm = () => {
   useEffect(() => {
     const loadReturnSelection = async () => {
       try {
-        const returns = await getTaxReturnsByClientId(businessId!);
-        const currentReturn = returns.find(item => item.id === returnId);
+        const returns: TaxReturn[] =
+          await getTaxReturnsByClientId(businessId!);
+
+        const currentReturn = returns.find(
+          (item: TaxReturn) => item.id === returnId
+        );
 
         setShowSA102(currentReturn?.isSA102 === true);
       } catch (error) {

@@ -199,10 +199,10 @@ import {
 } from "react-router-dom";
 import { FluentProvider, webLightTheme } from "@fluentui/react-components";
 
-import Dashboard from "./Pages/Dashboard";
+import Dashboard from "./Components/Dashboard/Dashboard";
 import Login from "./Pages/Login";
 import Registration from "./Pages/Registration";
-import SA100MainForm from "./Pages/SA100MainForm";
+import SA100MainForm from "./Components/TaxAndAccound/SA100/Forms/SA100Main/SA100MainForm";
 
 import { getLoggedInUser } from "./Services/SA100/AuthService";
 import { SA100ReturnContextProvider } from "./Components/TaxAndAccound/Context/SA100ReturnContext";

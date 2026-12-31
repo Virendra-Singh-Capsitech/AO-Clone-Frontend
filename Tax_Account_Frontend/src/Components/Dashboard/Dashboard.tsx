@@ -8,14 +8,14 @@ import {
   BreadcrumbItem,
 } from "@fluentui/react-components";
 
-import TaxReturnsDashboard from "../Components/Dashboard/TaxReturnsDashboard";
-import ClientTaxReturns from "../Components/Dashboard/ClientTaxReturns";
-import Navbar from "../Components/Dashboard/Navbar";
-import Sidebar from "../Components/Dashboard/Sidebar";
-import Clients from "./Clients";
+import TaxReturnsDashboard from "./TaxReturnsDashboard";
+import ClientTaxReturns from "../Client/ClientTaxReturns";
+import Navbar from "./Navbar";
+import Sidebar from "./Sidebar";
+import Clients from "../Client/Clients";
 
-import { getLoggedInUser } from "../Services/SA100/AuthService";
-import "../styles/Dashboard.css";
+import { getLoggedInUser } from "../../Services/SA100/AuthService";
+import "../../styles/Dashboard.css";
 
 const ROUTES: Record<string, string> = {
   Dashboard: "/Dashboard",
